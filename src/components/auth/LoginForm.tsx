@@ -445,6 +445,8 @@ export default function LoginForm() {
           }
         }
       
+
+      
         setSuccess('Account created successfully! Welcome to AlumSphere! Redirecting to blogs...');
         
         // Show loading screen and redirect to blogs page

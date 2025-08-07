@@ -1,7 +1,7 @@
 'use client';
 
 // Imports
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Typography,
   Box,
@@ -16,20 +16,10 @@ import SchoolIcon from '@mui/icons-material/School';
 import PersonIcon from '@mui/icons-material/Person';
 import LogoutIcon from '@mui/icons-material/Logout';
 // import SearchBar from './SearchBar';
-// import EditableProfileModal from 'features/profile/EditableProfileModal';
+import EditableProfileModal from '../shared/EditableProfileModal';
 import { useRouter } from 'next/navigation';
 import { useLoading } from './LoadingProvider';
-
-// User interface to match the auth structure
-interface User {
-  _id: string;
-  email: string;
-  profile: {
-    firstName: string;
-    lastName: string;
-    photoUrl?: string;
-  };
-}
+import { useUser } from '@/contexts/UserContext';
 
 interface UserMenuProps {
   anchorEl: null | HTMLElement;
@@ -223,25 +213,12 @@ const SearchBar: React.FC<{ placeholder: string; value: string; onChange: (e: an
 // Header Component
 const Header: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
+  const { user } = useUser();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const [search, setSearch] = useState('');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
-
-  // Function to update user data when get me API is called
-  const updateUserData = (userData: User) => {
-    setUser(userData);
-  };
-
-  // Expose updateUserData globally so it can be called from features
-  useEffect(() => {
-    (window as any).updateHeaderUserData = updateUserData;
-    return () => {
-      delete (window as any).updateHeaderUserData;
-    };
-  }, []);
 
   const handleProfileClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -273,9 +250,6 @@ const Header: React.FC = () => {
         throw new Error('Logout API call failed');
       }
 
-      // Clear client-side state
-      setUser(null);
-      
       // Trigger navigation - loader stays visible until navigation actually starts
       window.location.href = '/';
       
@@ -287,10 +261,10 @@ const Header: React.FC = () => {
   };
 
   // Get user information from state
-  const userName = user ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : 'User';
+  const userName = user?.userName || 'User';
   const userEmail = user?.email || 'user@example.com';
   const userInitials = user ? 
-    `${user.profile.firstName?.[0] || 'U'}${user.profile.lastName?.[0] || ''}`.toUpperCase() : 
+    userName.split(' ').map(name => name[0]).join('').toUpperCase() || 'U' : 
     'U';
 
   return (
@@ -325,7 +299,7 @@ const Header: React.FC = () => {
 
       <Box sx={{ ml: 'auto' }}>
         <Avatar 
-          src={user?.profile?.photoUrl}
+          src={user?.photoUrl}
           sx={{ 
               width: 40, 
               height: 40,
@@ -360,7 +334,7 @@ const Header: React.FC = () => {
         userEmail={userEmail}
         userInitials={userInitials}
       />
-      {/* <EditableProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} /> */}
+      <EditableProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
     </Box>
   );
 };
