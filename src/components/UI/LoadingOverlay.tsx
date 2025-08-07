@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import FluidLoader from './FluidLoader';
+import FluidLoaderDynamic from './FluidLoaderDynamic';
 
 interface LoadingOverlayProps {
   size?: number; // pixel value, default: 60
@@ -34,7 +34,12 @@ const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-        <FluidLoader size={size} />
+        <FluidLoaderDynamic 
+          isVisible={true}
+          size={size}
+          showOverlay={false}
+          message={message}
+        />
       </Box>
       {message && (
         <Typography

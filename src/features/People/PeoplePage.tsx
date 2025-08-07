@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Box,
   TextField,
@@ -24,6 +24,7 @@ import {
   Chip,
   InputAdornment,
   InputBase,
+  CircularProgress,
 } from '@mui/material';
 import {
   Search,
@@ -33,69 +34,77 @@ import {
   LinkedIn,
   ExpandMore,
   ExpandLess,
+  PeopleOutline,
 } from '@mui/icons-material';
+import { getUsers, User } from '@/services/users';
+import LoadingOverlay from '@/components/UI/LoadingOverlay';
+import ErrorOverlay from '@/components/UI/ErrorOverlay';
 
-// Mock data for people
-const mockPeople = [
-  {
-    id: 1,
-    fullName: 'John Doe',
-    photo: 'https://via.placeholder.com/40x40/330536/ffffff?text=JD',
-    batch: '2020',
-    branch: 'Computer Science',
-    passingYear: '2024',
-    location: 'New York, USA',
-  },
-  {
-    id: 2,
-    fullName: 'Jane Smith',
-    photo: 'https://via.placeholder.com/40x40/ad5db9/ffffff?text=JS',
-    batch: '2019',
-    branch: 'Electrical Engineering',
-    passingYear: '2023',
-    location: 'San Francisco, USA',
-  },
-  {
-    id: 3,
-    fullName: 'Mike Johnson',
-    photo: 'https://via.placeholder.com/40x40/32a852/ffffff?text=MJ',
-    batch: '2021',
-    branch: 'Mechanical Engineering',
-    passingYear: '2025',
-    location: 'London, UK',
-  },
-  {
-    id: 4,
-    fullName: 'Sarah Wilson',
-    photo: 'https://via.placeholder.com/40x40/d14545/ffffff?text=SW',
-    batch: '2018',
-    branch: 'Computer Science',
-    passingYear: '2022',
-    location: 'Toronto, Canada',
-  },
-  {
-    id: 5,
-    fullName: 'David Brown',
-    photo: 'https://via.placeholder.com/40x40/9330a1/ffffff?text=DB',
-    batch: '2020',
-    branch: 'Civil Engineering',
-    passingYear: '2024',
-    location: 'Sydney, Australia',
-  },
-];
+// Helper function to generate avatar initials
+const getAvatarInitials = (firstName?: string, lastName?: string): string => {
+  const firstInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
+  const lastInitial = lastName ? lastName.charAt(0).toUpperCase() : '';
+  return `${firstInitial}${lastInitial}` || '?';
+};
 
-// Available batches and branches for filters
-const batches = ['2018', '2019', '2020', '2021', '2022', '2023', '2024'];
-const branches = [
-  'Computer Science',
-  'Electrical Engineering',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Chemical Engineering',
-  'Information Technology',
-];
+// Helper function to get user's full name
+const getFullName = (user: User): string => {
+  const { firstName, middleName, lastName } = user.profile;
+  const parts = [firstName, middleName, lastName].filter(Boolean);
+  return parts.join(' ') || 'N/A';
+};
+
+// Helper function to get user's location
+const getUserLocation = (user: User): string => {
+  // First check if user has location in profile
+  if (user.profile.location) {
+    const { city, state, country } = user.profile.location;
+    return [city, state, country].filter(Boolean).join(', ') || 'Not specified';
+  }
+  
+  // Fallback to first professional experience location
+  if (user.profile.professional && user.profile.professional.length > 0) {
+    const { city, state, country } = user.profile.professional[0].location;
+    return [city, state, country].filter(Boolean).join(', ') || 'Not specified';
+  }
+  
+  return 'Not specified';
+};
+
+// Helper function to get user's batch
+const getUserBatch = (user: User): string => {
+  return user.profile?.collegeEducation?.batch || 'N/A';
+};
+
+// Helper function to get user's branch
+const getUserBranch = (user: User): string => {
+  return user.profile?.collegeEducation?.fieldOfStudy || 'N/A';
+};
+
+// Helper function to get user's passing year
+const getUserPassingYear = (user: User): string => {
+  return user.profile?.collegeEducation?.endYear?.toString() || 'N/A';
+};
+
+// Helper function to generate avatar color
+const getAvatarColor = (name: string): string => {
+  const colors = [
+    '#330536', '#ad5db9', '#32a852', '#d14545', '#9330a1',
+    '#1976d2', '#388e3c', '#f57c00', '#7b1fa2', '#c2185b'
+  ];
+  const index = name.charCodeAt(0) % colors.length;
+  return colors[index];
+};
 
 export default function PeoplePage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  // Search and filter states (disabled for now)
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
@@ -104,20 +113,58 @@ export default function PeoplePage() {
     location: '',
   });
 
-  // Filter and search people
-  const filteredPeople = useMemo(() => {
-    return mockPeople.filter((person) => {
-      const matchesSearch = person.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          person.location.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesBatch = !filters.batch || person.batch === filters.batch;
-      const matchesBranch = !filters.branch || person.branch === filters.branch;
-      const matchesLocation = !filters.location || 
-                             person.location.toLowerCase().includes(filters.location.toLowerCase());
-
-      return matchesSearch && matchesBatch && matchesBranch && matchesLocation;
+  const observer = useRef<IntersectionObserver>();
+  const lastUserElementRef = useCallback((node: HTMLTableRowElement) => {
+    if (loadingMore) return;
+    if (observer.current) observer.current.disconnect();
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore) {
+        loadMoreUsers();
+      }
     });
-  }, [searchQuery, filters]);
+    if (node) observer.current.observe(node);
+  }, [loadingMore, hasMore]);
+
+  const loadUsers = async (page: number = 1, append: boolean = false) => {
+    try {
+      setError(null);
+      const response = await getUsers(page, 10);
+      
+      if (response.data.users.length === 0 && page === 1) {
+        setError('No users found');
+        setUsers([]);
+        return;
+      }
+      
+      if (append) {
+        setUsers(prev => [...prev, ...response.data.users]);
+      } else {
+        setUsers(response.data.users);
+      }
+      
+      setHasMore(!!response.pagination.next);
+      setCurrentPage(page);
+    } catch (err: any) {
+      console.error('Error loading users:', err);
+      setError(err.message || 'Failed to load users');
+      if (!append) {
+        setUsers([]);
+      }
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const loadMoreUsers = () => {
+    if (!hasMore || loadingMore) return;
+    setLoadingMore(true);
+    loadUsers(currentPage + 1, true);
+  };
+
+  useEffect(() => {
+    loadUsers(1, false);
+  }, []);
 
   const handleFilterChange = (field: string, value: string) => {
     setFilters(prev => ({
@@ -134,20 +181,77 @@ export default function PeoplePage() {
     });
   };
 
-  const handleSendDM = (personId: number) => {
-    console.log('Send DM to person:', personId);
+  const handleSendDM = (userId: string) => {
+    console.log('Send DM to user:', userId);
     // TODO: Implement DM functionality
   };
 
-  const handleSendEmail = (personId: number) => {
-    console.log('Send email to person:', personId);
+  const handleSendEmail = (user: User) => {
+    console.log('Send email to user:', user.email);
     // TODO: Implement email functionality
   };
 
-  const handleLinkedIn = (personId: number) => {
-    console.log('Open LinkedIn for person:', personId);
+  const handleLinkedIn = (userId: string) => {
+    console.log('Open LinkedIn for user:', userId);
     // TODO: Implement LinkedIn functionality
   };
+
+  if (loading) {
+    return (
+      <Box sx={{ 
+        p: 0, 
+        width: '100%', 
+        height: '100%', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        backgroundColor: 'var(--background)',
+        overflow: 'hidden',
+        position: 'relative'
+      }}>
+        <LoadingOverlay message="Loading people..." />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ 
+        p: 0, 
+        width: '100%', 
+        height: '100%', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        backgroundColor: 'var(--background)',
+        overflow: 'hidden',
+        position: 'relative'
+      }}>
+        <ErrorOverlay 
+          message={error}
+          illustration={
+            <Box
+              sx={{
+                width: 80,
+                height: 80,
+                borderRadius: '50%',
+                bgcolor: '#ffebee',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mb: 2,
+              }}
+            >
+              <PeopleOutline 
+                sx={{ 
+                  fontSize: 40, 
+                  color: '#d32f2f' 
+                }} 
+              />
+            </Box>
+          }
+        />
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ 
@@ -202,6 +306,7 @@ export default function PeoplePage() {
                 placeholder="Search people by name or location..."
                 value={searchQuery}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+                disabled
                 sx={{ 
                   px: 2, 
                   py: 1, 
@@ -209,29 +314,27 @@ export default function PeoplePage() {
                   borderRadius: '8px', 
                   flex: 1, 
                   fontWeight: 500, 
-                  backgroundColor: 'white',
-                  '&:focus-within': { 
-                    borderColor: 'var(--primary)',
-                    boxShadow: '0 0 0 2px rgba(51, 5, 54, 0.1)'
-                  },
+                  backgroundColor: '#f5f5f5',
+                  color: '#999',
+                  cursor: 'not-allowed',
                   '& input': {
                     fontSize: { xs: '0.9rem', sm: '1rem' }
                   }
                 }}
-                startAdornment={<Search sx={{ color: 'var(--accent)', mr: 1 }} />}
+                startAdornment={<Search sx={{ color: '#ccc', mr: 1 }} />}
               />
             </Box>
             <IconButton 
               onClick={() => setShowFilters(f => !f)}
+              disabled
               sx={{ 
                 border: '1px solid var(--border)', 
                 borderRadius: '8px', 
                 p: 1,
-                color: showFilters ? 'var(--primary)' : 'var(--accent)',
+                color: '#ccc',
+                cursor: 'not-allowed',
                 '&:hover': { 
-                  borderColor: 'var(--primary)', 
-                  backgroundColor: 'rgba(173, 93, 185, 0.04)',
-                  transform: 'translateY(-1px)'
+                  backgroundColor: 'transparent'
                 }
               }}
             >
@@ -260,6 +363,7 @@ export default function PeoplePage() {
               placeholder="Batch"
               value={filters.batch}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('batch', e.target.value)}
+              disabled
               sx={{ 
                 px: 2, 
                 py: 1, 
@@ -267,11 +371,9 @@ export default function PeoplePage() {
                 borderRadius: '8px', 
                 minWidth: { xs: 150, sm: 200 }, 
                 fontWeight: 500, 
-                backgroundColor: 'white',
-                '&:focus-within': { 
-                  borderColor: 'var(--primary)',
-                  boxShadow: '0 0 0 2px rgba(51, 5, 54, 0.1)'
-                },
+                backgroundColor: '#f5f5f5',
+                color: '#999',
+                cursor: 'not-allowed',
                 '& input': {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }
@@ -281,6 +383,7 @@ export default function PeoplePage() {
               placeholder="Branch"
               value={filters.branch}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('branch', e.target.value)}
+              disabled
               sx={{ 
                 px: 2, 
                 py: 1, 
@@ -288,11 +391,9 @@ export default function PeoplePage() {
                 borderRadius: '8px', 
                 minWidth: { xs: 150, sm: 200 }, 
                 fontWeight: 500, 
-                backgroundColor: 'white',
-                '&:focus-within': { 
-                  borderColor: 'var(--primary)',
-                  boxShadow: '0 0 0 2px rgba(51, 5, 54, 0.1)'
-                },
+                backgroundColor: '#f5f5f5',
+                color: '#999',
+                cursor: 'not-allowed',
                 '& input': {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }
@@ -302,6 +403,7 @@ export default function PeoplePage() {
               placeholder="Location"
               value={filters.location}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('location', e.target.value)}
+              disabled
               sx={{ 
                 px: 2, 
                 py: 1, 
@@ -309,11 +411,9 @@ export default function PeoplePage() {
                 borderRadius: '8px', 
                 minWidth: { xs: 150, sm: 200 }, 
                 fontWeight: 500, 
-                backgroundColor: 'white',
-                '&:focus-within': { 
-                  borderColor: 'var(--primary)',
-                  boxShadow: '0 0 0 2px rgba(51, 5, 54, 0.1)'
-                },
+                backgroundColor: '#f5f5f5',
+                color: '#999',
+                cursor: 'not-allowed',
                 '& input': {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }
@@ -328,19 +428,19 @@ export default function PeoplePage() {
               <Button 
                 variant="outlined"
                 onClick={clearFilters}
+                disabled
                 sx={{ 
-                  borderColor: 'var(--primary)', 
-                  color: 'var(--primary)',
+                  borderColor: '#ccc', 
+                  color: '#ccc',
                   textTransform: 'none', 
                   fontWeight: 600, 
                   borderRadius: '8px',
                   px: { xs: 2, sm: 3 },
                   py: 0.75,
                   fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  cursor: 'not-allowed',
                   '&:hover': { 
-                    borderColor: 'var(--accent)', 
-                    backgroundColor: 'rgba(173, 93, 185, 0.04)',
-                    transform: 'translateY(-1px)'
+                    backgroundColor: 'transparent'
                   }
                 }}
               >
@@ -348,19 +448,18 @@ export default function PeoplePage() {
               </Button>
               <Button 
                 variant="contained" 
-                onClick={() => {}} // Filters are applied automatically
+                disabled
                 sx={{ 
-                  background: 'var(--primary)', 
+                  background: '#ccc', 
                   textTransform: 'none', 
                   fontWeight: 600, 
                   borderRadius: '8px',
                   px: { xs: 2, sm: 3 },
                   py: 0.75,
                   fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  cursor: 'not-allowed',
                   '&:hover': { 
-                    background: 'var(--accent)',
-                    transform: 'translateY(-1px)',
-                    boxShadow: 'var(--shadow-md)'
+                    background: '#ccc'
                   }
                 }}
               >
@@ -375,331 +474,356 @@ export default function PeoplePage() {
       <Box sx={{ 
         flex: 1, 
         overflowY: 'auto', 
-        backgroundColor: 'white'
+        backgroundColor: 'white',
+        position: 'relative'
       }}>
-                 {/* Results Count */}
-         <Box sx={{ 
-           px: { xs: 2, sm: 3 }, 
-           py: 2
-         }}>
-           <Typography variant="body2" sx={{ 
-             color: 'var(--text-primary)',
-             opacity: 0.7,
-             fontSize: { xs: '0.8rem', sm: '0.9rem' }
-           }}>
-             {filteredPeople.length} people found
-           </Typography>
-         </Box>
+        {/* Results Count */}
+        <Box sx={{ 
+          px: { xs: 2, sm: 3 }, 
+          py: 2
+        }}>
+          <Typography variant="body2" sx={{ 
+            color: 'var(--text-primary)',
+            opacity: 0.7,
+            fontSize: { xs: '0.8rem', sm: '0.9rem' }
+          }}>
+            {users.length} people found
+          </Typography>
+        </Box>
 
-                 {/* People Table */}
-         {filteredPeople.length === 0 ? (
-           <Box sx={{ 
-             textAlign: 'center', 
-             py: 6,
-             height: '100%',
-             display: 'flex',
-             flexDirection: 'column',
-             justifyContent: 'center',
-             alignItems: 'center'
-           }}>
-             <Typography variant="h6" sx={{ 
-               color: 'var(--text-primary)',
-               opacity: 0.7,
-               fontSize: { xs: '1rem', sm: '1.25rem' }
-             }}>
-               No people found matching your criteria
-             </Typography>
-           </Box>
-         ) : (
-                      <Box sx={{ px: { xs: 2, sm: 3 } }}>
-             <TableContainer component={Paper} sx={{ 
-               boxShadow: 'none',
-               border: 'none',
-               overflow: 'hidden',
-               width: '100%'
-             }}>
-               <Table sx={{ 
-                 tableLayout: 'fixed',
-                 width: '100%',
-                 minWidth: 0
-               }}>
-               <TableHead>
-                 <TableRow sx={{ backgroundColor: 'var(--primary)' }}>
-                   <TableCell 
-                     title="Full Name"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '25%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Full Name
-                   </TableCell>
-                   <TableCell 
-                     title="Batch"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '12%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Batch
-                   </TableCell>
-                   <TableCell 
-                     title="Branch"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '20%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Branch
-                   </TableCell>
-                   <TableCell 
-                     title="Passing Year"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '12%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Passing Year
-                   </TableCell>
-                   <TableCell 
-                     title="Location"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '20%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Location
-                   </TableCell>
-                   <TableCell 
-                     title="Actions"
-                     sx={{ 
-                       color: 'var(--text-on-dark)', 
-                       fontWeight: 'bold',
-                       fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                       width: '11%',
-                       overflow: 'hidden',
-                       textOverflow: 'ellipsis',
-                       whiteSpace: 'nowrap',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' }
-                     }}
-                   >
-                     Actions
-                   </TableCell>
-                 </TableRow>
-               </TableHead>
+        {/* People Table */}
+        <Box sx={{ px: { xs: 2, sm: 3 } }}>
+          <TableContainer component={Paper} sx={{ 
+            boxShadow: 'none',
+            border: 'none',
+            overflow: 'hidden',
+            width: '100%'
+          }}>
+            <Table sx={{ 
+              tableLayout: 'fixed',
+              width: '100%',
+              minWidth: 0
+            }}>
+              <TableHead>
+                <TableRow sx={{ backgroundColor: 'var(--primary)' }}>
+                  <TableCell 
+                    title="Full Name"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '25%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'left',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Full Name
+                  </TableCell>
+                  <TableCell 
+                    title="Batch"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '12%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Batch
+                  </TableCell>
+                  <TableCell 
+                    title="Branch"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '20%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'left',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Branch
+                  </TableCell>
+                  <TableCell 
+                    title="Passing Year"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '12%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Passing Year
+                  </TableCell>
+                  <TableCell 
+                    title="Location"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '20%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'left',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Location
+                  </TableCell>
+                  <TableCell 
+                    title="Actions"
+                    sx={{ 
+                      color: 'var(--text-on-dark)', 
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      width: '11%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      padding: { xs: '8px 4px', sm: '12px 8px' }
+                    }}
+                  >
+                    Actions
+                  </TableCell>
+                </TableRow>
+              </TableHead>
               <TableBody>
-                {filteredPeople.map((person) => (
-                  <TableRow key={person.id} hover sx={{
-                    '&:hover': { 
-                      background: 'rgba(173, 93, 185, 0.04)',
-                      transform: 'translateX(2px)'
-                    },
-                    transition: 'all var(--transition-fast)'
-                  }}>
-                                         <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-                         <Avatar src={person.photo} alt={person.fullName} sx={{
-                           width: { xs: 40, sm: 50 },
-                           height: { xs: 40, sm: 50 },
-                           flexShrink: 0
-                         }} />
-                         <Typography 
-                           variant="body1" 
-                           title={person.fullName}
-                           sx={{ 
-                             fontWeight: 600,
-                             color: 'var(--text-primary)',
-                             fontSize: { xs: '0.9rem', sm: '1rem' },
-                             overflow: 'hidden',
-                             textOverflow: 'ellipsis',
-                             whiteSpace: 'nowrap',
-                             minWidth: 0,
-                             flex: 1
-                           }}
-                         >
-                           {person.fullName}
-                         </Typography>
-                       </Box>
-                     </TableCell>
-                     <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Chip 
-                         label={person.batch} 
-                         size="small" 
-                         title={person.batch}
-                         sx={{ 
-                           backgroundColor: 'rgba(173, 93, 185, 0.15)',
-                           color: 'var(--accent)',
-                           border: '1px solid rgba(173, 93, 185, 0.2)',
-                           fontWeight: 600,
-                           maxWidth: '100%'
-                         }} 
-                       />
-                     </TableCell>
-                     <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Typography 
-                         variant="body2" 
-                         title={person.branch}
-                         sx={{ 
-                           color: 'var(--text-primary)',
-                           fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                           overflow: 'hidden',
-                           textOverflow: 'ellipsis',
-                           whiteSpace: 'nowrap'
-                         }}
-                       >
-                         {person.branch}
-                       </Typography>
-                     </TableCell>
-                     <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Typography 
-                         variant="body2" 
-                         title={person.passingYear}
-                         sx={{ 
-                           color: 'var(--text-primary)',
-                           fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                           overflow: 'hidden',
-                           textOverflow: 'ellipsis',
-                           whiteSpace: 'nowrap'
-                         }}
-                       >
-                         {person.passingYear}
-                       </Typography>
-                     </TableCell>
-                     <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'left',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Typography 
-                         variant="body2" 
-                         title={person.location}
-                         sx={{ 
-                           color: 'var(--text-primary)',
-                           fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                           overflow: 'hidden',
-                           textOverflow: 'ellipsis',
-                           whiteSpace: 'nowrap'
-                         }}
-                       >
-                         {person.location}
-                       </Typography>
-                     </TableCell>
-                                         <TableCell sx={{ 
-                       overflow: 'hidden',
-                       textAlign: 'center',
-                       padding: { xs: '8px 4px', sm: '12px 8px' },
-                       verticalAlign: 'middle'
-                     }}>
-                       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-                         <IconButton
-                           size="small"
-                           onClick={() => handleSendDM(person.id)}
-                           sx={{ 
-                             color: 'var(--primary)',
-                             '&:hover': { 
-                               color: 'var(--accent)',
-                               backgroundColor: 'rgba(173, 93, 185, 0.1)'
-                             }
-                           }}
-                           title="Send DM"
-                         >
-                           <Message />
-                         </IconButton>
-                         <IconButton
-                           size="small"
-                           onClick={() => handleSendEmail(person.id)}
-                           sx={{ 
-                             color: '#1976d2',
-                             '&:hover': { 
-                               color: '#1565c0',
-                               backgroundColor: 'rgba(25, 118, 210, 0.1)'
-                             }
-                           }}
-                           title="Send Email"
-                         >
-                           <Email />
-                         </IconButton>
-                         <IconButton
-                           size="small"
-                           onClick={() => handleLinkedIn(person.id)}
-                           sx={{ 
-                             color: '#0077b5',
-                             '&:hover': { 
-                               color: '#005885',
-                               backgroundColor: 'rgba(0, 119, 181, 0.1)'
-                             }
-                           }}
-                           title="View LinkedIn"
-                         >
-                           <LinkedIn />
-                         </IconButton>
-                       </Box>
-                     </TableCell>
-                  </TableRow>
-                ))}
+                                 {users.map((user, index) => {
+                   const isLast = index === users.length - 1;
+                   const fullName = getFullName(user);
+                   const location = getUserLocation(user);
+                   const avatarColor = getAvatarColor(fullName);
+                   const avatarInitials = getAvatarInitials(user.profile?.firstName, user.profile?.lastName);
+                  
+                  return (
+                    <TableRow 
+                      key={user._id} 
+                      ref={isLast ? lastUserElementRef : null}
+                      hover 
+                      sx={{
+                        '&:hover': { 
+                          background: 'rgba(173, 93, 185, 0.04)',
+                          transform: 'translateX(2px)'
+                        },
+                        transition: 'all var(--transition-fast)'
+                      }}
+                    >
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'left',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+                          <Avatar 
+                            sx={{
+                              width: { xs: 40, sm: 50 },
+                              height: { xs: 40, sm: 50 },
+                              flexShrink: 0,
+                              backgroundColor: avatarColor,
+                              color: 'white',
+                              fontWeight: 600
+                            }}
+                          >
+                            {avatarInitials}
+                          </Avatar>
+                                                     <Typography 
+                             variant="body1" 
+                             title={fullName}
+                             sx={{ 
+                               fontWeight: 600,
+                               color: 'var(--text-primary)',
+                               fontSize: { xs: '0.9rem', sm: '1rem' },
+                               overflow: 'hidden',
+                               textOverflow: 'ellipsis',
+                               whiteSpace: 'nowrap',
+                               minWidth: 0,
+                               flex: 1,
+                               cursor: 'pointer',
+                               textDecoration: 'none',
+                               '&:hover': {
+                                 textDecoration: 'underline'
+                               }
+                             }}
+                           >
+                             {fullName}
+                           </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'center',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Chip 
+                          label={getUserBatch(user)} 
+                          size="small" 
+                          title={getUserBatch(user)}
+                          sx={{ 
+                            backgroundColor: 'rgba(173, 93, 185, 0.15)',
+                            color: 'var(--accent)',
+                            border: '1px solid rgba(173, 93, 185, 0.2)',
+                            fontWeight: 600,
+                            maxWidth: '100%'
+                          }} 
+                        />
+                      </TableCell>
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'left',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Typography 
+                          variant="body2" 
+                          title={getUserBranch(user)}
+                          sx={{ 
+                            color: 'var(--text-primary)',
+                            fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {getUserBranch(user)}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'center',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Typography 
+                          variant="body2" 
+                          title={getUserPassingYear(user)}
+                          sx={{ 
+                            color: 'var(--text-primary)',
+                            fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {getUserPassingYear(user)}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'left',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Typography 
+                          variant="body2" 
+                          title={location}
+                          sx={{ 
+                            color: 'var(--text-primary)',
+                            fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {location}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ 
+                        overflow: 'hidden',
+                        textAlign: 'center',
+                        padding: { xs: '8px 4px', sm: '12px 8px' },
+                        verticalAlign: 'middle'
+                      }}>
+                        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleSendDM(user._id)}
+                            sx={{ 
+                              color: 'var(--primary)',
+                              '&:hover': { 
+                                color: 'var(--accent)',
+                                backgroundColor: 'rgba(173, 93, 185, 0.1)'
+                              }
+                            }}
+                            title="Send DM"
+                          >
+                            <Message />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleSendEmail(user)}
+                            sx={{ 
+                              color: '#1976d2',
+                              '&:hover': { 
+                                color: '#1565c0',
+                                backgroundColor: 'rgba(25, 118, 210, 0.1)'
+                              }
+                            }}
+                            title="Send Email"
+                          >
+                            <Email />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleLinkedIn(user._id)}
+                            sx={{ 
+                              color: '#0077b5',
+                              '&:hover': { 
+                                color: '#005885',
+                                backgroundColor: 'rgba(0, 119, 181, 0.1)'
+                              }
+                            }}
+                            title="View LinkedIn"
+                          >
+                            <LinkedIn />
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </TableContainer>
-            </Box>
-          )}
         </Box>
+
+        {/* Loading More Indicator */}
+        {loadingMore && (
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'center', 
+            alignItems: 'center', 
+            py: 3 
+          }}>
+            <CircularProgress size={24} sx={{ color: 'var(--primary)' }} />
+            <Typography sx={{ 
+              ml: 2, 
+              color: 'var(--text-secondary)',
+              fontSize: '0.9rem'
+            }}>
+              Loading more people...
+            </Typography>
+          </Box>
+        )}
       </Box>
-    );
+    </Box>
+  );
 } 
