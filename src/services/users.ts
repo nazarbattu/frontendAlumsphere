@@ -101,6 +101,15 @@ export interface GetUsersResponse {
   pagination: Pagination;
 }
 
+export interface GetUserResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    user: User;
+  };
+}
+
 // Get users with pagination
 export async function getUsers(page: number = 1, limit: number = 10): Promise<GetUsersResponse> {
   try {
@@ -126,6 +135,35 @@ export async function getUsers(page: number = 1, limit: number = 10): Promise<Ge
     }
   } catch (error) {
     console.error('Get users error:', error);
+    throw error;
+  }
+}
+
+// Get user by ID
+export async function getUserById(userId: string): Promise<GetUserResponse> {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/user/${userId}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data: GetUserResponse = await response.json();
+    
+    if (data.statusCode === '10000') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to fetch user');
+    }
+  } catch (error) {
+    console.error('Get user by ID error:', error);
     throw error;
   }
 }

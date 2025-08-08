@@ -118,6 +118,7 @@ const nextConfig = {
         source: '/people',
         destination: '/auth/people',
       },
+
       {
         source: '/settings',
         destination: '/auth/settings',

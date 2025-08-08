@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box,
   TextField,
@@ -39,6 +40,7 @@ import {
 import { getUsers, User } from '@/services/users';
 import LoadingOverlay from '@/components/UI/LoadingOverlay';
 import ErrorOverlay from '@/components/UI/ErrorOverlay';
+import ProfileModal from '@/components/shared/ProfileModal';
 
 // Helper function to generate avatar initials
 const getAvatarInitials = (firstName?: string, lastName?: string): string => {
@@ -97,6 +99,13 @@ const getAvatarColor = (name: string): string => {
 };
 
 export default function PeoplePage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  
+  // Modal state management
+  const [openModal, setOpenModal] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -194,6 +203,30 @@ export default function PeoplePage() {
   const handleLinkedIn = (userId: string) => {
     console.log('Open LinkedIn for user:', userId);
     // TODO: Implement LinkedIn functionality
+  };
+
+  // Handle URL state changes
+  useEffect(() => {
+    const userId = searchParams.get('userId');
+    if (userId) {
+      setSelectedUserId(userId);
+      setOpenModal(true);
+    } else {
+      setOpenModal(false);
+      setSelectedUserId(null);
+    }
+  }, [searchParams]);
+
+  const handleUserNameClick = (userId: string) => {
+    setSelectedUserId(userId);
+    setOpenModal(true);
+    router.push(`/auth/people?userId=${userId}`, { scroll: false });
+  };
+
+  const handleCloseModal = () => {
+    setOpenModal(false);
+    setSelectedUserId(null);
+    router.push('/auth/people', { scroll: false });
   };
 
   if (loading) {
@@ -647,6 +680,7 @@ export default function PeoplePage() {
                                                      <Typography 
                              variant="body1" 
                              title={fullName}
+                             onClick={() => handleUserNameClick(user._id)}
                              sx={{ 
                                fontWeight: 600,
                                color: 'var(--text-primary)',
@@ -659,7 +693,8 @@ export default function PeoplePage() {
                                cursor: 'pointer',
                                textDecoration: 'none',
                                '&:hover': {
-                                 textDecoration: 'underline'
+                                 textDecoration: 'underline',
+                                 color: 'var(--accent)'
                                }
                              }}
                            >
@@ -824,6 +859,15 @@ export default function PeoplePage() {
           </Box>
         )}
       </Box>
+      
+      {/* Profile Modal */}
+      {selectedUserId && (
+        <ProfileModal
+          open={openModal}
+          onClose={handleCloseModal}
+          userId={selectedUserId}
+        />
+      )}
     </Box>
   );
 } 
