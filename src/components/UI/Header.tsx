@@ -182,7 +182,7 @@ const SearchBar: React.FC<{ placeholder: string; value: string; onChange: (e: an
     sx={{
       width: '100%',
       height: 40,
-      bgcolor: 'var(--accent)',
+      bgcolor: 'rgb(235, 187, 242)',
       borderRadius: 2,
       display: 'flex',
       alignItems: 'center',
@@ -200,10 +200,10 @@ const SearchBar: React.FC<{ placeholder: string; value: string; onChange: (e: an
         bgcolor: 'transparent',
         border: 'none',
         outline: 'none',
-        color: '#ffffff',
+        color: '#4a148c',
         fontSize: '0.875rem',
         '&::placeholder': {
-          color: 'rgba(255, 255, 255, 0.7)',
+          color: 'rgba(74, 20, 140, 0.7)',
         },
       }}
     />
