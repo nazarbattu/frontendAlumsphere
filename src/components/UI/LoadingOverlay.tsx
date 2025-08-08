@@ -38,7 +38,7 @@ const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
           isVisible={true}
           size={size}
           showOverlay={false}
-          message={message}
+          message=""
         />
       </Box>
       {message && (
