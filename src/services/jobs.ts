@@ -74,6 +74,15 @@ export interface GetJobPostResponse {
   };
 }
 
+export interface CreateJobPostResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    jobPost: JobPost;
+  };
+}
+
 // Get job posts with pagination
 export async function getJobPosts(page: number = 1, limit: number = 15): Promise<GetJobPostsResponse> {
   try {
@@ -128,6 +137,35 @@ export async function getJobPostById(jobId: string): Promise<GetJobPostResponse>
     }
   } catch (error) {
     console.error('Get job post by ID error:', error);
+    throw error;
+  }
+}
+
+// Create new job post
+export async function createJobPost(formData: FormData): Promise<CreateJobPostResponse> {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/job-board/post`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const data: CreateJobPostResponse = await response.json();
+    
+    if (data.statusCode === '10000') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to create job post');
+    }
+  } catch (error) {
+    console.error('Create job post error:', error);
     throw error;
   }
 }

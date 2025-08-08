@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import {
-  Dialog, DialogContent, DialogActions, Box, Typography, TextField, Button, IconButton, MenuItem
+  Dialog, DialogContent, DialogActions, Box, Typography, TextField, Button, IconButton, MenuItem, CircularProgress
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
@@ -10,6 +10,8 @@ import Autocomplete from '@mui/material/Autocomplete';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import ClearbitCompanySearch from '../../components/UI/ClearbitCompanySearch';
 import LocationSearch from '../../components/UI/LocationSearch';
+import { createJobPost } from '../../services/jobs';
+import { useToast } from '../../components/UI/Toast';
 
 // Consistent input field styling
 const inputFieldStyles = (hasError?: boolean) => ({
@@ -76,6 +78,7 @@ interface JobPostModalProps {
 }
 
 const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted }) => {
+  const { showToast } = useToast();
   const [company, setCompany] = useState('');
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
   const [companyLogo, setCompanyLogo] = useState<string>('');
@@ -94,6 +97,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
   }>({});
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [loading, setLoading] = useState(false);
   
   // Validation error states
   const [errors, setErrors] = useState<{
@@ -103,6 +107,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
     expTo?: string;
     jobLink?: string;
     mode?: string;
+    description?: string;
     location?: string;
     general?: string;
   }>({});
@@ -130,8 +135,8 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
         return '';
       case 'mode':
         return value.trim() ? '' : 'Work mode is required';
-      case 'location':
-        return value.trim() ? '' : 'Location is required';
+      case 'description':
+        return value.trim() ? '' : 'Job description is required';
       default:
         return '';
     }
@@ -194,13 +199,13 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
     setTimeout(() => URL.revokeObjectURL(url), 1000 * 60); // Clean up after 1 min
   };
 
-  const handlePost = () => {
+  const handlePost = async () => {
     // Clear previous errors
     setErrors({});
 
     // Validate all required fields
     const newErrors: typeof errors = {};
-    const fields = ['company', 'position', 'expFrom', 'expTo', 'jobLink', 'mode', 'location'];
+    const fields = ['company', 'position', 'expFrom', 'expTo', 'jobLink', 'mode', 'description'];
     
     fields.forEach(field => {
       const value = field === 'company' ? company :
@@ -209,7 +214,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
                    field === 'expTo' ? expTo :
                    field === 'jobLink' ? jobLink :
                    field === 'mode' ? mode :
-                   field === 'location' ? location : '';
+                   field === 'description' ? description : '';
       
       const error = validateField(field, value);
       if (error) {
@@ -223,46 +228,75 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
       return;
     }
 
-    // Create new job object
-    const newJob = {
-      id: Date.now().toString(), // Simple ID generation
-      title: position,
-      company: company,
-      companyLogo: companyLogo, // Store the logo URL
-      location: location,
-      type: mode,
-      tags: [`${expFrom}-${expTo} years`],
-      experience: parseInt(expFrom),
-      postedAt: new Date().toISOString(),
-      postedBy: 'Current User', // This would come from auth context
-      description: description,
-      jobLink: jobLink,
-      files: files,
-      locationData: locationData // Include location data
-    };
+    setLoading(true);
 
-    // Add to jobs (in a real app, this would be an API call)
-    if (onJobPosted) {
-      onJobPosted(newJob);
+    try {
+      // Create FormData
+      const formData = new FormData();
+      
+      // Company data
+      formData.append('company', JSON.stringify({
+        company: company,
+        logo: companyLogo || ''
+      }));
+      
+      // Position
+      formData.append('position', position);
+      
+      // Experience (use min as max if max is not provided)
+      formData.append('experience', JSON.stringify({
+        min: parseInt(expFrom),
+        max: expTo ? parseInt(expTo) : parseInt(expFrom)
+      }));
+      
+      // Mode
+      formData.append('mode', mode);
+      
+      // Status (always active for new jobs)
+      formData.append('status', 'active');
+      
+      // Job link
+      formData.append('jobLink', jobLink);
+      
+      // Description
+      formData.append('description', description);
+
+      // Call API
+      const response = await createJobPost(formData);
+      
+      // Show success message
+      showToast('Job posted successfully!', 'success');
+
+      // Reset form
+      setCompany('');
+      setSelectedCompany(null);
+      setCompanyLogo('');
+      setPosition('');
+      setExpFrom('');
+      setExpTo('');
+      setJobLink('');
+      setMode('');
+      setLocation('');
+      setSelectedLocation(null);
+      setDescription('');
+      setFiles([]);
+      setLocationData({});
+      setErrors({});
+      
+      // Close modal
+      onClose();
+      
+      // Refresh job list
+      if (onJobPosted) {
+        onJobPosted(response.data.jobPost);
+      }
+      
+    } catch (error) {
+      console.error('Error posting job:', error);
+      showToast(error instanceof Error ? error.message : 'Failed to post job. Please try again.', 'error');
+    } finally {
+      setLoading(false);
     }
-    
-    // Reset form
-    setCompany('');
-    setSelectedCompany(null);
-    setCompanyLogo('');
-    setPosition('');
-    setExpFrom('');
-    setExpTo('');
-    setJobLink('');
-    setMode('');
-    setLocation('');
-    setSelectedLocation(null);
-    setDescription('');
-    setFiles([]);
-    setLocationData({}); // Clear location data
-    setErrors({}); // Clear errors
-    
-    onClose();
   };
 
   const modeOptions = [
@@ -675,6 +709,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
         }}>
           <Button
             variant="contained"
+            disabled={loading}
             sx={{ 
               background: 'var(--accent)', 
               textTransform: 'none', 
@@ -690,11 +725,23 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
                 transform: 'translateY(-2px)',
                 boxShadow: 'var(--shadow-lg)'
               },
+              '&:disabled': {
+                background: 'var(--disabled)',
+                transform: 'none',
+                boxShadow: 'none'
+              },
               transition: 'all var(--transition-fast)',
             }}
             onClick={handlePost}
           >
-            Post Job
+            {loading ? (
+              <>
+                <CircularProgress size={20} sx={{ color: 'white', mr: 1 }} />
+                Posting...
+              </>
+            ) : (
+              'Post Job'
+            )}
           </Button>
         </Box>
       </DialogContent>
