@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog, DialogContent, DialogActions, Box, Typography, TextField, Button, IconButton, MenuItem, CircularProgress
 } from '@mui/material';
@@ -10,8 +10,9 @@ import Autocomplete from '@mui/material/Autocomplete';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import ClearbitCompanySearch from '../../components/UI/ClearbitCompanySearch';
 import LocationSearch from '../../components/UI/LocationSearch';
-import { createJobPost } from '../../services/jobs';
+import { createJobPost, updateJobPost } from '../../services/jobs';
 import { useToast } from '../../components/UI/Toast';
+import { useUser } from '../../contexts/UserContext';
 
 // Consistent input field styling
 const inputFieldStyles = (hasError?: boolean) => ({
@@ -75,10 +76,14 @@ interface JobPostModalProps {
   open: boolean;
   onClose: () => void;
   onJobPosted?: (newJob: any) => void;
+  editMode?: boolean;
+  jobData?: any;
+  jobId?: string | null;
 }
 
-const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted }) => {
+const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted, editMode = false, jobData, jobId }) => {
   const { showToast } = useToast();
+  const { user } = useUser();
   const [company, setCompany] = useState('');
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
   const [companyLogo, setCompanyLogo] = useState<string>('');
@@ -98,6 +103,21 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Prefill form when in edit mode
+  useEffect(() => {
+    if (editMode && jobData) {
+      setCompany(jobData.company || '');
+      setSelectedCompany({ name: jobData.company, logo: jobData.companyLogo });
+      setCompanyLogo(jobData.companyLogo || '');
+      setPosition(jobData.title || '');
+      setExpFrom(jobData.experienceMin?.toString() || '');
+      setExpTo(jobData.experienceMax?.toString() || '');
+      setJobLink(jobData.jobLink || '');
+      setMode(jobData.type?.toLowerCase() || '');
+      setDescription(jobData.description || '');
+    }
+  }, [editMode, jobData]);
   
   // Validation error states
   const [errors, setErrors] = useState<{
@@ -261,34 +281,82 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
       // Description
       formData.append('description', description);
 
-      // Call API
-      const response = await createJobPost(formData);
-      
-      // Show success message
-      showToast('Job posted successfully!', 'success');
-
-      // Reset form
-      setCompany('');
-      setSelectedCompany(null);
-      setCompanyLogo('');
-      setPosition('');
-      setExpFrom('');
-      setExpTo('');
-      setJobLink('');
-      setMode('');
-      setLocation('');
-      setSelectedLocation(null);
-      setDescription('');
-      setFiles([]);
-      setLocationData({});
-      setErrors({});
-      
-      // Close modal
-      onClose();
-      
-      // Refresh job list
-      if (onJobPosted) {
-        onJobPosted(response.data.jobPost);
+      // Call API based on mode
+      let response;
+      if (editMode && jobId) {
+        response = await updateJobPost(jobId, formData);
+        showToast('Job updated successfully!', 'success');
+        
+        // For edit mode, create updated job data with form values
+        const updatedJobData = {
+          ...jobData, // Keep existing data like createdBy, postedAt, etc.
+          company: company, // String value for display
+          companyLogo: companyLogo,
+          title: position,
+          experienceMin: parseInt(expFrom),
+          experienceMax: parseInt(expTo),
+          jobLink: jobLink,
+          type: mode,
+          description: description,
+          // Update the job details with form data
+          position: position,
+          mode: mode,
+          experience: {
+            min: parseInt(expFrom),
+            max: parseInt(expTo)
+          }
+        };
+        
+        // Reset form
+        setCompany('');
+        setSelectedCompany(null);
+        setCompanyLogo('');
+        setPosition('');
+        setExpFrom('');
+        setExpTo('');
+        setJobLink('');
+        setMode('');
+        setLocation('');
+        setSelectedLocation(null);
+        setDescription('');
+        setFiles([]);
+        setLocationData({});
+        setErrors({});
+        
+        // Close modal
+        onClose();
+        
+        // Pass updated job data to parent
+        if (onJobPosted) {
+          onJobPosted(updatedJobData);
+        }
+      } else {
+        response = await createJobPost(formData);
+        showToast('Job posted successfully!', 'success');
+        
+        // Reset form
+        setCompany('');
+        setSelectedCompany(null);
+        setCompanyLogo('');
+        setPosition('');
+        setExpFrom('');
+        setExpTo('');
+        setJobLink('');
+        setMode('');
+        setLocation('');
+        setSelectedLocation(null);
+        setDescription('');
+        setFiles([]);
+        setLocationData({});
+        setErrors({});
+        
+        // Close modal
+        onClose();
+        
+        // Refresh job list
+        if (onJobPosted) {
+          onJobPosted(response.data.jobPost);
+        }
       }
       
     } catch (error) {
@@ -737,10 +805,10 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted 
             {loading ? (
               <>
                 <CircularProgress size={20} sx={{ color: 'white', mr: 1 }} />
-                Posting...
+                {editMode ? 'Updating...' : 'Posting...'}
               </>
             ) : (
-              'Post Job'
+              editMode ? 'Update Job' : 'Post Job'
             )}
           </Button>
         </Box>

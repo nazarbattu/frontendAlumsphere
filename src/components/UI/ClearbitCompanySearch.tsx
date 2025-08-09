@@ -36,6 +36,11 @@ const ClearbitCompanySearch: React.FC<ClearbitCompanySearchProps> = ({
   const [loading, setLoading] = useState(false);
   const [inputValue, setInputValue] = useState(value);
 
+  // Sync inputValue with value prop when it changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
   // Function to get logo URL using Clearbit's logo CDN
   const getLogoUrl = (domain: string): string => {
     return `https://logo.clearbit.com/${domain}`;

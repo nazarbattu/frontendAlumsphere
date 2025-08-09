@@ -83,6 +83,15 @@ export interface CreateJobPostResponse {
   };
 }
 
+export interface UpdateJobPostResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    jobPost: JobPost | null;
+  };
+}
+
 // Get job posts with pagination
 export async function getJobPosts(page: number = 1, limit: number = 15): Promise<GetJobPostsResponse> {
   try {
@@ -166,6 +175,35 @@ export async function createJobPost(formData: FormData): Promise<CreateJobPostRe
     }
   } catch (error) {
     console.error('Create job post error:', error);
+    throw error;
+  }
+}
+
+// Update existing job post
+export async function updateJobPost(jobId: string, formData: FormData): Promise<UpdateJobPostResponse> {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/job-board/post/${jobId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const data: UpdateJobPostResponse = await response.json();
+    
+    if (data.statusCode === '10000') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to update job post');
+    }
+  } catch (error) {
+    console.error('Update job post error:', error);
     throw error;
   }
 }

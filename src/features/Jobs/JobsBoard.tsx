@@ -18,8 +18,7 @@ import JobPostModal from './JobPostModal';
 import { getCompanyLogo, handleLogoError } from '../../lib/utils';
 import { formatLocationDisplay } from '../../lib/utils';
 import { getJobPosts, JobPost as ApiJobPost } from '../../services/jobs';
-
-const currentUser = 'Current User';
+import { useUser } from '../../contexts/UserContext';
 
 // Helper function to map API job data to UI format
 const mapApiJobToUI = (apiJob: ApiJobPost) => ({
@@ -28,18 +27,21 @@ const mapApiJobToUI = (apiJob: ApiJobPost) => ({
   company: apiJob.company.company,
   companyLogo: apiJob.company.logo,
   location: 'N/A', // Not available in API response
-  locationData: {
+    locationData: {
     city: 'N/A',
     state: 'N/A',
     country: 'N/A'
   },
   type: apiJob.mode.charAt(0).toUpperCase() + apiJob.mode.slice(1), // Capitalize first letter
-  tags: [`${apiJob.experience.min}+ years`], // Use min experience as tag
+  tags: [`${apiJob.experience.min}-${apiJob.experience.max} years`], // Use min-max experience as tag
   postedAt: apiJob.createdAt,
-  postedBy: 'N/A' // Not available in API response
+  postedBy: 'Test', // Default posted by name
+  postedById: apiJob.createdBy, // Store createdBy for future usage
+  createdBy: apiJob.createdBy // Add for ownership detection
 });
 
 const JobsBoard: React.FC = () => {
+  const { user } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState(0); // 0: JOBS, 1: My Postings
@@ -49,6 +51,8 @@ const JobsBoard: React.FC = () => {
   const [appliedFilters, setAppliedFilters] = useState({ position: '', company: '', experience: '' });
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [postModalOpen, setPostModalOpen] = useState(false);
+  const [editJobData, setEditJobData] = useState<any>(null);
+  const [editJobId, setEditJobId] = useState<string | null>(null);
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -105,7 +109,7 @@ const JobsBoard: React.FC = () => {
     } else if (!jobId) {
       setSelectedJob(null);
     }
-  }, [searchParams, jobs, tab]);
+  }, [searchParams, tab]); // Removed 'jobs' from dependency array
 
   // Load more jobs when scrolling
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
@@ -138,8 +142,34 @@ const JobsBoard: React.FC = () => {
   };
 
   const handleJobPosted = (newJob: any) => {
-    // Reload jobs from API to get the latest data
-    loadJobs(1, false);
+    if (editJobId) {
+      // For edit mode, update the selected job with new data
+      setSelectedJob(newJob);
+      // Also update the job in the jobs list
+      setJobs(prevJobs => 
+        prevJobs.map(job => 
+          job.id === editJobId ? {
+            ...job,
+            title: newJob.title,
+            company: typeof newJob.company === 'string' ? newJob.company : newJob.company.company,
+            companyLogo: newJob.companyLogo,
+            type: newJob.type,
+            tags: [`${newJob.experienceMin}-${newJob.experienceMax} years`],
+            jobLink: newJob.jobLink,
+            description: newJob.description
+          } : job
+        )
+      );
+    } else {
+      // For create mode, reload jobs from API to get the latest data
+      loadJobs(1, false);
+    }
+  };
+
+  const handleEditJob = (jobData: any) => {
+    setEditJobData(jobData);
+    setEditJobId(jobData.id);
+    setPostModalOpen(true);
   };
 
   // Update URL when job is selected
@@ -548,124 +578,124 @@ const JobsBoard: React.FC = () => {
           ) : (
             <>
               {filteredJobs.map((job: any, idx: number) => {
-                const locationType = getLocationTypeIcon(job.type);
-                return (
-                  <Box
-                    key={job.id + idx}
-                    sx={{ 
-                      cursor: 'pointer', 
-                      borderBottom: '1px solid var(--border)', 
-                      '&:hover': { 
-                        background: 'rgba(173, 93, 185, 0.04)',
-                        transform: 'translateX(2px)'
-                      }, 
-                      backgroundColor: selectedJob?.id === job.id ? 'rgba(173, 93, 185, 0.08)' : 'white',
-                      transition: 'all var(--transition-fast)'
-                    }}
+              const locationType = getLocationTypeIcon(job.type);
+              return (
+                <Box
+                  key={job.id + idx}
+                  sx={{ 
+                    cursor: 'pointer', 
+                    borderBottom: '1px solid var(--border)', 
+                    '&:hover': { 
+                      background: 'rgba(173, 93, 185, 0.04)',
+                      transform: 'translateX(2px)'
+                    }, 
+                    backgroundColor: selectedJob?.id === job.id ? 'rgba(173, 93, 185, 0.08)' : 'white',
+                    transition: 'all var(--transition-fast)'
+                  }}
                     onClick={() => handleJobSelect(job)}
-                  >
-                    <Box sx={{ display: 'flex', p: { xs: 1.5, sm: 2 }, alignItems: 'center' }}>
-                      {/* Company Logo - Left Center */}
-                      <Avatar
-                        src={getCompanyLogo(job.companyLogo)}
-                        onError={handleLogoError}
-                        sx={{ 
-                          width: { xs: 50, sm: 60 }, 
-                          height: { xs: 50, sm: 60 }, 
-                          bgcolor: 'var(--background)', 
-                          mr: 2,
-                          flexShrink: 0
-                        }}
-                      >
-                        <BusinessIcon sx={{ 
-                          fontSize: { xs: 24, sm: 30 }, 
-                          color: 'var(--accent)' 
-                        }} />
-                      </Avatar>
-                      
-                      {/* Job Details - Center */}
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        {/* Job Title */}
-                        <Typography variant="subtitle1" sx={{ 
-                          fontWeight: 700,
-                          color: 'var(--text-primary)',
-                          fontSize: { xs: '0.9rem', sm: '1rem' },
-                          mb: 1
-                        }}>
-                          {job.title}
-                        </Typography>
-                        
-                        {/* Company Name */}
-                        <Typography variant="body2" sx={{ 
-                          fontWeight: 600, 
-                          color: 'var(--primary)',
-                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                          mb: 0.75
-                        }}>
-                          {job.company}
-                        </Typography>
-                        
-                        {/* Location */}
-                        <Typography variant="body2" sx={{ 
-                          color: 'var(--text-primary)',
-                          fontSize: { xs: '0.75rem', sm: '0.8rem' },
-                          mb: 0.75,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 0.5
-                        }}>
-                          📍 {formatLocationDisplay(job.locationData, job.location)}
-                        </Typography>
-                        
-                        {/* Posted By */}
-                        <Typography variant="body2" sx={{ 
-                          color: 'var(--text-primary)', 
-                          fontSize: { xs: '0.7rem', sm: '0.8rem' },
-                          mb: 0.5,
-                          opacity: 0.8
-                        }}>
-                          👤 Posted by {job.postedBy}
-                        </Typography>
-                        
-                        {/* Posted Date */}
-                        <Typography variant="body2" sx={{ 
-                          color: 'var(--text-primary)', 
-                          fontSize: { xs: '0.7rem', sm: '0.8rem' }, 
-                          opacity: 0.6
-                        }}>
-                          📅 {new Date(job.postedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                        </Typography>
-                      </Box>
-                      
-                      {/* Job Type Icon - Right Center */}
-                      <Box sx={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        ml: 1.5,
+                >
+                  <Box sx={{ display: 'flex', p: { xs: 1.5, sm: 2 }, alignItems: 'center' }}>
+                    {/* Company Logo - Left Center */}
+                    <Avatar
+                      src={getCompanyLogo(job.companyLogo)}
+                      onError={handleLogoError}
+                      sx={{ 
+                        width: { xs: 50, sm: 60 }, 
+                        height: { xs: 50, sm: 60 }, 
+                        bgcolor: 'var(--background)', 
+                        mr: 2,
                         flexShrink: 0
+                      }}
+                    >
+                      <BusinessIcon sx={{ 
+                        fontSize: { xs: 24, sm: 30 }, 
+                        color: 'var(--accent)' 
+                      }} />
+                    </Avatar>
+                    
+                    {/* Job Details - Center */}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      {/* Job Title */}
+                      <Typography variant="subtitle1" sx={{ 
+                        fontWeight: 700,
+                        color: 'var(--text-primary)',
+                        fontSize: { xs: '0.9rem', sm: '1rem' },
+                        mb: 1
                       }}>
-                        <Tooltip title={locationType.tooltip} arrow>
-                          <Box sx={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(173, 93, 185, 0.15)',
-                            color: 'var(--accent)',
-                            border: '1px solid rgba(173, 93, 185, 0.2)'
-                          }}>
-                            {React.cloneElement(locationType.icon, { 
-                              sx: { fontSize: { xs: 18, sm: 20 } } 
-                            })}
-                          </Box>
-                        </Tooltip>
-                      </Box>
+                        {job.title}
+                      </Typography>
+                      
+                      {/* Company Name */}
+                      <Typography variant="body2" sx={{ 
+                        fontWeight: 600, 
+                        color: 'var(--primary)',
+                        fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                        mb: 0.75
+                      }}>
+                        {job.company}
+                      </Typography>
+                      
+                      {/* Location */}
+                      <Typography variant="body2" sx={{ 
+                        color: 'var(--text-primary)',
+                        fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                        mb: 0.75,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5
+                      }}>
+                        📍 {formatLocationDisplay(job.locationData, job.location)}
+                      </Typography>
+                      
+                      {/* Posted By */}
+                      <Typography variant="body2" sx={{ 
+                        color: 'var(--text-primary)', 
+                        fontSize: { xs: '0.7rem', sm: '0.8rem' },
+                        mb: 0.5,
+                        opacity: 0.8
+                      }}>
+                        👤 Posted by {job.createdBy === user?._id ? 'You' : job.postedBy}
+                      </Typography>
+                      
+                      {/* Posted Date */}
+                      <Typography variant="body2" sx={{ 
+                        color: 'var(--text-primary)', 
+                        fontSize: { xs: '0.7rem', sm: '0.8rem' }, 
+                        opacity: 0.6
+                      }}>
+                        📅 {new Date(job.postedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
+                      </Typography>
+                    </Box>
+                    
+                    {/* Job Type Icon - Right Center */}
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      ml: 1.5,
+                      flexShrink: 0
+                    }}>
+                      <Tooltip title={locationType.tooltip} arrow>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center',
+                          width: 40,
+                          height: 40,
+                          borderRadius: '50%',
+                          backgroundColor: 'rgba(173, 93, 185, 0.15)',
+                          color: 'var(--accent)',
+                          border: '1px solid rgba(173, 93, 185, 0.2)'
+                        }}>
+                          {React.cloneElement(locationType.icon, { 
+                            sx: { fontSize: { xs: 18, sm: 20 } } 
+                          })}
+                        </Box>
+                      </Tooltip>
                     </Box>
                   </Box>
-                );
+                </Box>
+              );
               })}
               
               {/* Loading more indicator */}
@@ -693,9 +723,10 @@ const JobsBoard: React.FC = () => {
           <JobDetails 
             selectedJob={selectedJob} 
             onClose={handleJobClose}
-            currentUser={currentUser}
+            currentUser={user?._id}
             onDeleteJob={handleDeleteJob}
             onCloseJob={handleCloseJob}
+            onEditJob={handleEditJob}
           />
         </Box>
       </Box>
@@ -703,8 +734,15 @@ const JobsBoard: React.FC = () => {
       {/* Post Job Modal */}
       <JobPostModal 
         open={postModalOpen} 
-        onClose={() => setPostModalOpen(false)} 
+        onClose={() => {
+          setPostModalOpen(false);
+          setEditJobData(null);
+          setEditJobId(null);
+        }} 
         onJobPosted={handleJobPosted}
+        editMode={!!editJobData}
+        jobData={editJobData}
+        jobId={editJobId}
       />
     </Box>
   );

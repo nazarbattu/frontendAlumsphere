@@ -385,10 +385,10 @@ export default function LoginForm() {
 
       // Format data for backend
       const backendData: BackendOnboardingData = {
-        // Personal Information (Required) - All commented out as not allowed in backend schema
-        // firstName: onboardingData.firstName, // Commented out for now
-        // middleName: onboardingData.middleName, // Commented out for now
-        // lastName: onboardingData.lastName, // Commented out for now
+        // Personal Information (Required)
+        firstName: onboardingData.firstName,
+        middleName: onboardingData.middleName,
+        lastName: onboardingData.lastName,
         
         // Professional Information (Only if user is working)
         ...(onboardingData.isCurrentlyWorking === 'Yes' && {

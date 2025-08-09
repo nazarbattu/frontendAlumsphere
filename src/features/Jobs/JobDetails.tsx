@@ -20,9 +20,11 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import ChatIcon from '@mui/icons-material/Chat';
 import LinkIcon from '@mui/icons-material/Link';
 import ReportIcon from '@mui/icons-material/Report';
+import EditIcon from '@mui/icons-material/Edit';
 import { getCompanyLogo, handleLogoError } from '../../lib/utils';
 import { formatLocationDisplay } from '../../lib/utils';
 import ReportModal from '../../components/shared/ReportModal';
+import ProfileModal from '../../components/shared/ProfileModal';
 import { getJobPostById } from '../../services/jobs';
 import LoadingOverlay from '../../components/UI/LoadingOverlay';
 
@@ -32,11 +34,14 @@ interface JobDetailsProps {
   currentUser?: string;
   onDeleteJob?: (jobId: string) => void;
   onCloseJob?: (jobId: string) => void;
+  onEditJob?: (jobData: any) => void;
 }
 
-const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose, currentUser, onDeleteJob, onCloseJob }) => {
+const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose, currentUser, onDeleteJob, onCloseJob, onEditJob }) => {
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileUserId, setProfileUserId] = useState<string>('');
   const [jobDetails, setJobDetails] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +66,25 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
     setReportModalOpen(false);
   }, [selectedJob?.id]);
 
+  const handleEditJob = useCallback(() => {
+    handleMenuClose();
+    if (onEditJob && jobDetails) {
+      onEditJob(jobDetails);
+    }
+  }, [onEditJob, jobDetails, handleMenuClose]);
+
   const handleCloseReportModal = useCallback(() => {
     setReportModalOpen(false);
+  }, []);
+
+  const handleOpenProfileModal = useCallback((userId: string) => {
+    setProfileUserId(userId);
+    setProfileModalOpen(true);
+  }, []);
+
+  const handleCloseProfileModal = useCallback(() => {
+    setProfileModalOpen(false);
+    setProfileUserId('');
   }, []);
 
   // Memoize expensive calculations
@@ -80,44 +102,74 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
       setLoading(true);
       setError(null);
       
-      getJobPostById(selectedJob.id)
-        .then(response => {
-          const jobPost = response.data.jobPost;
-          setJobDetails({
-            id: jobPost._id,
-            title: jobPost.position,
-            company: jobPost.company.company,
-            companyLogo: jobPost.company.logo,
-            location: 'N/A', // Not available in API response
-            locationData: {
-              city: 'N/A',
-              state: 'N/A',
-              country: 'N/A'
-            },
-            type: jobPost.mode.charAt(0).toUpperCase() + jobPost.mode.slice(1),
-            tags: [`${jobPost.experience.min}-${jobPost.experience.max} years`],
-            experience: jobPost.experience.min,
-            experienceMin: jobPost.experience.min,
-            experienceMax: jobPost.experience.max,
-            postedAt: jobPost.createdAt,
-            postedBy: 'N/A', // Not available in API response
-            description: jobPost.description,
-            jobLink: jobPost.jobLink,
-            files: [], // Not available in API response
-            status: jobPost.status
-          });
-        })
-        .catch(err => {
-          setError(err instanceof Error ? err.message : 'Failed to load job details');
-          console.error('Error loading job details:', err);
-        })
-        .finally(() => {
-          setLoading(false);
+      // If the selectedJob has updated data (from edit), use it directly
+      if (selectedJob.title && selectedJob.company && selectedJob.description) {
+        // This is updated data from edit form
+        setJobDetails({
+          id: selectedJob.id,
+          title: selectedJob.title,
+          company: selectedJob.company,
+          companyLogo: selectedJob.companyLogo,
+          location: 'N/A', // Not available in API response
+          locationData: { city: 'N/A', state: 'N/A', country: 'N/A' },
+          type: selectedJob.type,
+          tags: [`${selectedJob.experienceMin}-${selectedJob.experienceMax} years`],
+          experience: selectedJob.experienceMin,
+          experienceMin: selectedJob.experienceMin,
+          experienceMax: selectedJob.experienceMax,
+          jobLink: selectedJob.jobLink,
+          description: selectedJob.description,
+          postedAt: selectedJob.postedAt || new Date().toISOString(),
+          postedBy: selectedJob.postedBy || 'Test',
+          postedById: selectedJob.postedById || selectedJob.createdBy,
+          createdBy: selectedJob.createdBy,
+          status: selectedJob.status || 'active',
+          files: []
         });
+        setLoading(false);
+      } else {
+        // Fetch from API
+        getJobPostById(selectedJob.id)
+          .then(response => {
+            const jobPost = response.data.jobPost;
+            setJobDetails({
+              id: jobPost._id,
+              title: jobPost.position,
+              company: jobPost.company.company,
+              companyLogo: jobPost.company.logo,
+              location: 'N/A', // Not available in API response
+              locationData: {
+                city: 'N/A',
+                state: 'N/A',
+                country: 'N/A'
+              },
+              type: jobPost.mode.charAt(0).toUpperCase() + jobPost.mode.slice(1),
+              tags: [`${jobPost.experience.min}-${jobPost.experience.max} years`],
+              experience: jobPost.experience.min,
+              experienceMin: jobPost.experience.min,
+              experienceMax: jobPost.experience.max,
+              postedAt: jobPost.createdAt,
+              postedBy: 'Test', // Default posted by name
+              postedById: jobPost.createdBy, // Store createdBy for future usage
+              createdBy: jobPost.createdBy, // Add createdBy field
+              description: jobPost.description,
+              jobLink: jobPost.jobLink,
+              files: [], // Not available in API response
+              status: jobPost.status
+            });
+          })
+          .catch(err => {
+            setError(err instanceof Error ? err.message : 'Failed to load job details');
+            console.error('Error loading job details:', err);
+          })
+          .finally(() => {
+            setLoading(false);
+          });
+      }
     } else {
       setJobDetails(null);
     }
-  }, [selectedJob?.id]);
+  }, [selectedJob?.id, selectedJob?.title, selectedJob?.company, selectedJob?.description]);
 
   // Memoize the days ago calculation
   const daysAgo = useMemo(() => 
@@ -231,7 +283,9 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
                   experienceMin: jobPost.experience.min,
                   experienceMax: jobPost.experience.max,
                   postedAt: jobPost.createdAt,
-                  postedBy: 'N/A',
+                  postedBy: 'Test',
+                  postedById: jobPost.createdBy,
+                  createdBy: jobPost.createdBy,
                   description: jobPost.description,
                   jobLink: jobPost.jobLink,
                   files: [],
@@ -359,7 +413,12 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
                 mb: 0.5,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}>
-                Posted By : <span style={{ color: 'var(--accent)', cursor: 'pointer' }}>{jobDetails.postedBy}</span>
+                Posted By : <span 
+                  style={{ color: 'var(--accent)', cursor: 'pointer' }}
+                  onClick={() => handleOpenProfileModal(jobDetails.postedById)}
+                >
+                  {jobDetails.createdBy === currentUser ? 'You' : jobDetails.postedBy}
+                </span>
               </Typography>
               <Typography variant="body2" sx={{ 
                 color: 'var(--text-primary)',
@@ -367,6 +426,16 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
               }}>
                 Posted {daysAgo} days ago
               </Typography>
+              {currentUser && jobDetails.createdBy === currentUser && (
+                <Typography variant="body2" sx={{ 
+                  color: jobDetails.status === 'active' ? 'var(--success)' : 'var(--error)',
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                  fontWeight: 600,
+                  textTransform: 'uppercase'
+                }}>
+                  Status: {jobDetails.status}
+                </Typography>
+              )}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -412,49 +481,87 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
           }
         }}
       >
-        <MenuItem onClick={handleMenuClose} disabled>
-          <ListItemIcon>
-            <ChatIcon sx={{ fontSize: 20, color: 'var(--disabled)' }} />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Send as DM" 
-            sx={{ 
-              '& .MuiListItemText-primary': { 
-                color: 'var(--disabled)',
-                fontSize: '0.9rem'
-              } 
-            }} 
-          />
-        </MenuItem>
-        <MenuItem onClick={handleMenuClose} disabled>
-          <ListItemIcon>
-            <LinkIcon sx={{ fontSize: 20, color: 'var(--disabled)' }} />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Copy Link" 
-            sx={{ 
-              '& .MuiListItemText-primary': { 
-                color: 'var(--disabled)',
-                fontSize: '0.9rem'
-              } 
-            }} 
-          />
-        </MenuItem>
-        <MenuItem onClick={handleReportClick}>
-          <ListItemIcon>
-            <ReportIcon sx={{ fontSize: 20, color: 'var(--error)' }} />
-          </ListItemIcon>
-          <ListItemText 
-            primary="Report" 
-            sx={{ 
-              '& .MuiListItemText-primary': { 
-                color: 'var(--error)',
-                fontSize: '0.9rem',
-                fontWeight: 500
-              } 
-            }} 
-          />
-        </MenuItem>
+        {currentUser && jobDetails.createdBy === currentUser ? (
+          // Job owner menu items
+          <>
+            <MenuItem onClick={handleEditJob}>
+              <ListItemIcon>
+                <EditIcon sx={{ fontSize: 20, color: 'var(--primary)' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Edit Job" 
+                sx={{ 
+                  '& .MuiListItemText-primary': { 
+                    color: 'var(--primary)',
+                    fontSize: '0.9rem',
+                    fontWeight: 500
+                  } 
+                }} 
+              />
+            </MenuItem>
+            <MenuItem onClick={handleMenuClose} disabled>
+              <ListItemIcon>
+                <LinkIcon sx={{ fontSize: 20, color: 'var(--disabled)' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Copy Link" 
+                sx={{ 
+                  '& .MuiListItemText-primary': { 
+                    color: 'var(--disabled)',
+                    fontSize: '0.9rem'
+                  } 
+                }} 
+              />
+            </MenuItem>
+          </>
+        ) : (
+          // Regular user menu items
+          <>
+            <MenuItem onClick={handleMenuClose} disabled>
+              <ListItemIcon>
+                <ChatIcon sx={{ fontSize: 20, color: 'var(--disabled)' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Send as DM" 
+                sx={{ 
+                  '& .MuiListItemText-primary': { 
+                    color: 'var(--disabled)',
+                    fontSize: '0.9rem'
+                  } 
+                }} 
+              />
+            </MenuItem>
+            <MenuItem onClick={handleMenuClose} disabled>
+              <ListItemIcon>
+                <LinkIcon sx={{ fontSize: 20, color: 'var(--disabled)' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Copy Link" 
+                sx={{ 
+                  '& .MuiListItemText-primary': { 
+                    color: 'var(--disabled)',
+                    fontSize: '0.9rem'
+                  } 
+                }} 
+              />
+            </MenuItem>
+            <MenuItem onClick={handleReportClick}>
+              <ListItemIcon>
+                <ReportIcon sx={{ fontSize: 20, color: 'var(--error)' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Report" 
+                sx={{ 
+                  '& .MuiListItemText-primary': { 
+                    color: 'var(--error)',
+                    fontSize: '0.9rem',
+                    fontWeight: 500
+                  } 
+                }} 
+              />
+            </MenuItem>
+          </>
+        )}
       </Menu>
 
       {/* Scrollable Content Section */}
@@ -539,7 +646,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
             gap: 1.5, 
             mb: 2.5 
           }}>
-                            {currentUser && jobDetails.postedBy === currentUser ? (
+                            {currentUser && jobDetails.createdBy === currentUser ? (
               // Job owner buttons
               <>
                 <Button
@@ -723,6 +830,13 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
         onClose={handleCloseReportModal}
         onSubmit={handleReportSubmit}
         messageId={selectedJob?.id}
+      />
+
+      {/* Profile Modal */}
+      <ProfileModal
+        open={profileModalOpen}
+        onClose={handleCloseProfileModal}
+        userId={profileUserId}
       />
     </Box>
   );
