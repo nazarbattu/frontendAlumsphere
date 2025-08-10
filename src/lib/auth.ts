@@ -61,4 +61,29 @@ export function logoutClient(): void {
     // Redirect to login page
     window.location.href = '/login'
   }
+}
+
+// Admin authentication utilities
+export function isAdminAuthenticatedClient(): boolean {
+  if (typeof window === 'undefined') return false;
+  
+  const adminAuthToken = localStorage.getItem('adminAuthToken');
+  const alumAdminAuth = localStorage.getItem('alumAdminAuth');
+  return !!(adminAuthToken && alumAdminAuth === 'true');
+}
+
+export function getAdminTokenClient(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('adminAuthToken');
+}
+
+export function logoutAdminClient(): void {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('adminAuthToken');
+    localStorage.removeItem('adminRefreshToken');
+    localStorage.removeItem('alumAdminAuth');
+    localStorage.removeItem('adminUserData');
+    // Redirect to admin login page
+    window.location.href = '/alumadmin/login';
+  }
 } 

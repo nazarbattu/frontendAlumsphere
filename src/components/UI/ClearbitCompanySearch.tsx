@@ -176,7 +176,7 @@ const ClearbitCompanySearch: React.FC<ClearbitCompanySearchProps> = ({
                 borderWidth: '1px',
               },
               '&.Mui-focused': {
-                boxShadow: '0 0 0 2px rgba(51, 5, 54, 0.1)',
+                boxShadow: '0 0 0 2px rgba(25, 43, 142, 0.1)',
               },
             },
             '& .MuiInputLabel-root': {

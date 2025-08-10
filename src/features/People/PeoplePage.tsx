@@ -220,13 +220,13 @@ export default function PeoplePage() {
   const handleUserNameClick = (userId: string) => {
     setSelectedUserId(userId);
     setOpenModal(true);
-    router.push(`/auth/people?userId=${userId}`, { scroll: false });
+    router.push(`/people?userId=${userId}`, { scroll: false });
   };
 
   const handleCloseModal = () => {
     setOpenModal(false);
     setSelectedUserId(null);
-    router.push('/auth/people', { scroll: false });
+    router.push('/people', { scroll: false });
   };
 
   if (loading) {
@@ -359,7 +359,6 @@ export default function PeoplePage() {
             </Box>
             <IconButton 
               onClick={() => setShowFilters(f => !f)}
-              disabled
               sx={{ 
                 border: '1px solid var(--border)', 
                 borderRadius: '8px', 

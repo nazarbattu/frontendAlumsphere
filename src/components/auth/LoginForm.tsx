@@ -61,6 +61,8 @@ interface OnboardingData {
   industry: string;
   department: string;
   companyName: string;
+  position: string;
+  startDate: string;
   currentCity: string;
   agreeToTerms: boolean;
 }
@@ -117,6 +119,8 @@ export default function LoginForm() {
     industry: '',
     department: '',
     companyName: '',
+    position: '',
+    startDate: '',
     currentCity: '',
     agreeToTerms: false,
   });
@@ -272,23 +276,21 @@ export default function LoginForm() {
           setUserData(user);
           setNeedsOnboarding(true); // This will update the stepper to show 3 steps
           
-          // Pre-fill form with user profile data
-          const userProfile = user.profile;
-          
+          // Pre-fill form with user data from API response
           setOnboardingData(prev => {
             const updatedData = {
               ...prev,
-              // Personal Information
-              firstName: userProfile?.firstName || '',
-              middleName: userProfile?.middleName || '',
-              lastName: userProfile?.lastName || '',
-              countryCode: userProfile?.contact?.phone?.countryCode || '+91',
-              mobileNumber: userProfile?.contact?.phone?.digit?.toString() || '',
+              // Personal Information - directly from user object
+              firstName: user.firstName || '',
+              middleName: user.middleName || '',
+              lastName: user.lastName || '',
+              countryCode: '+91', // Default country code
+              mobileNumber: '', // No mobile number in API response
               
-              // Academic Information
-              courseDegree: userProfile?.collegeEducation?.course || '',
-              stream: userProfile?.collegeEducation?.fieldOfStudy || '',
-              endYear: userProfile?.collegeEducation?.endYear?.toString() || '',
+              // Academic Information - from collegeEducation object
+              courseDegree: user.collegeEducation?.course || '',
+              stream: user.collegeEducation?.fieldOfStudy || '',
+              endYear: user.collegeEducation?.endYear?.toString() || '',
             };
             
             return updatedData;
@@ -345,7 +347,7 @@ export default function LoginForm() {
 
     // Validate that at least one section is provided
     const hasProfessionalInfo = onboardingData.isCurrentlyWorking === 'Yes' && 
-      onboardingData.companyName && onboardingData.industry && onboardingData.department;
+      onboardingData.companyName && onboardingData.position && onboardingData.startDate;
     const hasMobileNumber = onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10;
     
     if (!hasProfessionalInfo && !hasMobileNumber) {
@@ -356,8 +358,8 @@ export default function LoginForm() {
 
     // Validate professional information if user is working
     if (onboardingData.isCurrentlyWorking === 'Yes') {
-      if (!onboardingData.companyName || !onboardingData.industry || !onboardingData.department) {
-        setError('Please provide company name, industry, and department');
+      if (!onboardingData.companyName || !onboardingData.position || !onboardingData.startDate) {
+        setError('Please provide company name, position, and start date');
         setLoading(false);
         return;
       }
@@ -394,11 +396,10 @@ export default function LoginForm() {
         ...(onboardingData.isCurrentlyWorking === 'Yes' && {
           professional: {
             company: onboardingData.companyName,
-            position: `${onboardingData.department} - ${onboardingData.industry}`,
-            startDate: new Date(),
-            description: 'Currently employed',
-            // department: onboardingData.department, // Commented out for now
+            position: onboardingData.position,
+            startDate: new Date(onboardingData.startDate),
             // industry: onboardingData.industry, // Commented out for now
+            // department: onboardingData.department, // Commented out for now
             location: {
               city: parsedLocation.city || onboardingData.currentCity.split(',')[0]?.trim() || '',
               state: parsedLocation.state || '',
@@ -892,7 +893,6 @@ export default function LoginForm() {
                         placeholder="e.g., Technology, Healthcare, Finance"
                         value={onboardingData.industry}
                         onChange={(e) => setOnboardingData({ ...onboardingData, industry: e.target.value })}
-                        required={true}
                         InputProps={{
                           startAdornment: <Business sx={{ mr: 1, color: 'var(--primary)' }} />,
                         }}
@@ -903,23 +903,50 @@ export default function LoginForm() {
                         placeholder="e.g., Engineering, Marketing, Sales"
                         value={onboardingData.department}
                         onChange={(e) => setOnboardingData({ ...onboardingData, department: e.target.value })}
-                        required={true}
                         InputProps={{
                           startAdornment: <AccountTree sx={{ mr: 1, color: 'var(--primary)' }} />,
                         }}
                       />
                     </Box>
-                    <Box sx={{ width: '100%', mb: 3 }}>
-                      <ClearbitCompanySearch
-                        value={onboardingData.companyName}
-                        onChange={(value) => setOnboardingData({ ...onboardingData, companyName: value })}
-                        onCompanySelect={(company) => {
+                    <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
+                      <Box sx={{ flex: 1 }}>
+                        <ClearbitCompanySearch
+                          value={onboardingData.companyName}
+                          onChange={(value) => setOnboardingData({ ...onboardingData, companyName: value })}
+                                                  onCompanySelect={(company) => {
                           // Handle additional company data if needed in the future
-                          console.log('Selected company:', company);
                         }}
-                        placeholder="Enter company name..."
-                        label="Company Name"
+                          placeholder="Enter company name..."
+                          label="Company Name"
+                          required={true}
+                        />
+                      </Box>
+                      <TextField
+                        sx={{ flex: 1 }}
+                        label="Position"
+                        placeholder="e.g., Software Engineer, Manager"
+                        value={onboardingData.position}
+                        onChange={(e) => setOnboardingData({ ...onboardingData, position: e.target.value })}
                         required={true}
+                        InputProps={{
+                          startAdornment: <Work sx={{ mr: 1, color: 'var(--primary)' }} />,
+                        }}
+                      />
+                    </Box>
+                    <Box sx={{ mb: 3 }}>
+                      <TextField
+                        fullWidth
+                        label="Start Date"
+                        type="date"
+                        value={onboardingData.startDate}
+                        onChange={(e) => setOnboardingData({ ...onboardingData, startDate: e.target.value })}
+                        required={true}
+                        InputLabelProps={{
+                          shrink: true,
+                        }}
+                        InputProps={{
+                          startAdornment: <Work sx={{ mr: 1, color: 'var(--primary)' }} />,
+                        }}
                       />
                     </Box>
                   </>

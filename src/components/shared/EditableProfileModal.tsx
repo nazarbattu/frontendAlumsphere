@@ -1458,14 +1458,16 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
                       <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                         <LocationOnIcon sx={{ fontSize: 20, mr: 0.5 }} />
                         {isEditing ? (
-                          <LocationSearch
-                            value={drafts.location}
-                            onChange={(value) => {
-                              setDrafts({ ...drafts, location: value });
-                            }}
-                            placeholder="Type to search location..."
-                            label="Location"
-                          />
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <LocationSearch
+                              value={drafts.location}
+                              onChange={(value) => {
+                                setDrafts({ ...drafts, location: value });
+                              }}
+                              placeholder="Type to search location..."
+                              label="Location"
+                            />
+                          </Box>
                         ) : (
                           <Typography sx={{ fontWeight: 500 }}>{userProfile.location}</Typography>
                         )}

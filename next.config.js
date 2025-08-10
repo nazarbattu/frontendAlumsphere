@@ -123,6 +123,11 @@ const nextConfig = {
         source: '/settings',
         destination: '/auth/settings',
       },
+
+      {
+        source: '/events',
+        destination: '/auth/events',
+      },
     ]
   },
   

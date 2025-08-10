@@ -124,8 +124,8 @@ export default function ProfileModal({ open, onClose, userId }: ProfileModalProp
       experience: user.profile?.professional?.map(exp => ({
         company: exp.company || 'N/A',
         position: exp.position || 'N/A',
-        from: exp.startDate || 'N/A',
-        to: exp.endDate || 'Present'
+        from: formatExperienceDate(exp.startDate, false),
+        to: formatExperienceDate(exp.endDate, true)
       })) || [],
       education: user.profile?.collegeEducation ? [{
         college: user.profile.collegeEducation.institution || 'N/A',
@@ -248,6 +248,41 @@ export default function ProfileModal({ open, onClose, userId }: ProfileModalProp
     if (diffDays < 14) return '1 week ago';
     if (diffDays < 30) return `${Math.ceil(diffDays / 7)} weeks ago`;
     return `${Math.ceil(diffDays / 30)} months ago`;
+  };
+
+  // Format experience date to show only year
+  const formatExperienceDate = (dateStr: string | null | undefined, isEndDate: boolean = false): string => {
+    if (!dateStr) {
+      // If it's an end date and missing/null, show "Present"
+      if (isEndDate) return 'Present';
+      return 'N/A';
+    }
+    
+    // Check if it's "Present" or similar
+    if (typeof dateStr === 'string' && 
+        (dateStr.toLowerCase() === 'present' || 
+         dateStr.toLowerCase() === 'current' || 
+         dateStr.toLowerCase() === 'now')) {
+      return 'Present';
+    }
+    
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        // If it's already a year string, return as is
+        if (/^\d{4}$/.test(dateStr)) {
+          return dateStr;
+        }
+        return 'N/A';
+      }
+      return date.getFullYear().toString();
+    } catch {
+      // If it's already a year string, return as is
+      if (/^\d{4}$/.test(dateStr)) {
+        return dateStr;
+      }
+      return 'N/A';
+    }
   };
 
   if (!userData && !loading && !error) return null;
