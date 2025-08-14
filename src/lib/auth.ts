@@ -54,36 +54,5 @@ export async function getCurrentUser(): Promise<User | null> {
   return await validateToken(token)
 }
 
-// Client-side logout function
-export function logoutClient(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('authToken')
-    // Redirect to login page
-    window.location.href = '/login'
-  }
-}
-
-// Admin authentication utilities
-export function isAdminAuthenticatedClient(): boolean {
-  if (typeof window === 'undefined') return false;
-  
-  const adminAuthToken = localStorage.getItem('adminAuthToken');
-  const alumAdminAuth = localStorage.getItem('alumAdminAuth');
-  return !!(adminAuthToken && alumAdminAuth === 'true');
-}
-
-export function getAdminTokenClient(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('adminAuthToken');
-}
-
-export function logoutAdminClient(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('adminAuthToken');
-    localStorage.removeItem('adminRefreshToken');
-    localStorage.removeItem('alumAdminAuth');
-    localStorage.removeItem('adminUserData');
-    // Redirect to admin login page
-    window.location.href = '/alumadmin/login';
-  }
-} 
+// Note: Client-side authentication utilities have been moved to src/lib/clientAuth.ts
+// to avoid conflicts between server-side and client-side imports 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { isAdminAuthenticatedClient } from '@/lib/auth';
+import { isAdminAuthenticatedClient } from '@/lib/clientAuth';
 
 export default function AdminAuthLayout({
   children,
