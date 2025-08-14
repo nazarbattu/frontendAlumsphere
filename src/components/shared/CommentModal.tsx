@@ -58,9 +58,10 @@ interface CommentModalProps {
   onClose: () => void;
   post: Post | null;
   onLikePost?: (postId: string, isLiked: boolean) => void;
+  onCommentAdded?: (postId: string) => void;
 }
 
-export default function CommentModal({ open, onClose, post, onLikePost }: CommentModalProps) {
+export default function CommentModal({ open, onClose, post, onLikePost, onCommentAdded }: CommentModalProps) {
   const [newComment, setNewComment] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [expandedReplies, setExpandedReplies] = useState<Set<string>>(new Set());
@@ -365,6 +366,7 @@ export default function CommentModal({ open, onClose, post, onLikePost }: Commen
           // Comment posted successfully, reload comments to show the new one
           await loadComments();
           setNewComment('');
+          onCommentAdded?.(post.id); // Call the prop if provided
         }
       }
     } catch (error: any) {

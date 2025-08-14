@@ -147,6 +147,22 @@ export default function BlogsPage() {
     }
   };
 
+  // Handle comment added - update comment count
+  const handleCommentAdded = (blogId: string) => {
+    setBlogs(prevBlogs =>
+      prevBlogs.map(blog =>
+        (blog.feedId === blogId || blog.id === blogId)
+          ? {
+              ...blog,
+              commentCount: (blog.commentCount || 0) + 1,
+              // Update legacy comments field for backward compatibility
+              comments: (blog.comments || 0) + 1
+            }
+          : blog
+      )
+    );
+  };
+
   // Handle blog share
   const handleBlogShare = (blogId: string) => {
     // Implement share functionality
@@ -384,6 +400,7 @@ export default function BlogsPage() {
           authorAvatar: selectedBlog.author?.avatar || ''
         } : null}
         onLikePost={handlePostLike}
+        onCommentAdded={handleCommentAdded}
       />
 
       {/* API Integration Info */}
