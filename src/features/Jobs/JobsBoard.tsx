@@ -124,7 +124,7 @@ const JobsBoard: React.FC = () => {
     ? jobs.filter(job => 
         (!(job as any).status || (job as any).status !== 'closed') // Hide closed jobs
       )
-    : jobs.filter(job => job.postedBy === user?.name || job.postedById === user?.id); // Show all user's jobs including closed ones
+    : jobs.filter(job => job.postedBy === user?.userName || job.postedById === user?._id); // Show all user's jobs including closed ones
 
   // Search logic (applied on change) - DISABLED as requested
   const searchFilteredJobs = filteredJobsByTab; // Disabled search functionality
