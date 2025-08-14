@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { isAdminAuthenticated } from '@/services/adminAuth';
+import { isAdminAuthenticatedClient } from '@/lib/auth';
 
 export default function AdminAuthLayout({
   children,
@@ -10,17 +10,34 @@ export default function AdminAuthLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // Check admin authentication client-side
-    if (!isAdminAuthenticated()) {
-      router.push('/alumadmin/login');
-      return;
-    }
+    // Check admin authentication client-side only
+    const checkAuth = () => {
+      const authStatus = isAdminAuthenticatedClient();
+      setIsAuthenticated(authStatus);
+      
+      if (!authStatus) {
+        router.push('/alumadmin/login');
+        return;
+      }
+    };
+
+    checkAuth();
   }, [router]);
 
+  // Show loading while checking authentication
+  if (isAuthenticated === null) {
+    return (
+      <div className="admin-auth-layout">
+        <div>Loading...</div>
+      </div>
+    );
+  }
+
   // Show loading or redirect if not authenticated
-  if (!isAdminAuthenticated()) {
+  if (!isAuthenticated) {
     return null; // Will redirect in useEffect
   }
 

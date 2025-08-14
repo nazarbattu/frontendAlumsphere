@@ -151,6 +151,11 @@ export const adminLogout = async (): Promise<void> => {
 
 // Check if admin is authenticated
 export const isAdminAuthenticated = (): boolean => {
+  // Check if we're running on the client side
+  if (typeof window === 'undefined') {
+    return false; // Return false during SSR/SSG
+  }
+  
   const adminAuthToken = localStorage.getItem('adminAuthToken');
   const alumAdminAuth = localStorage.getItem('alumAdminAuth');
   return !!(adminAuthToken && alumAdminAuth === 'true');
@@ -158,5 +163,10 @@ export const isAdminAuthenticated = (): boolean => {
 
 // Get admin auth token
 export const getAdminAuthToken = (): string | null => {
+  // Check if we're running on the client side
+  if (typeof window === 'undefined') {
+    return null; // Return null during SSR/SSG
+  }
+  
   return localStorage.getItem('adminAuthToken');
 };
