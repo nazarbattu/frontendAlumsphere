@@ -115,12 +115,20 @@ const nextConfig = {
         destination: '/auth/chats',
       },
       {
+        source: '/dms',
+        destination: '/auth/dms',
+      },
+      {
         source: '/people',
         destination: '/auth/people',
       },
       {
         source: '/settings',
         destination: '/auth/settings',
+      },
+      {
+        source: '/events',
+        destination: '/auth/events',
       },
     ]
   },
