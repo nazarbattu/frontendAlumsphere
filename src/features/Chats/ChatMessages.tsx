@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Box, Typography, Avatar, Paper, Divider, Tooltip, Menu, MenuItem, IconButton } from '@mui/material';
 import { useChat } from '@/contexts/ChatContext';

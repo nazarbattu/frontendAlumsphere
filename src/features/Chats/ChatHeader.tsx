@@ -1,3 +1,5 @@
+'use client'
+
 import React from 'react';
 import { Box, Typography, IconButton, Avatar } from '@mui/material';
 import PeopleIcon from '@mui/icons-material/People';
