@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, IconButton, Typography } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DMHeader from './DMHeader';
 import ChatMessages from '../Chats/ChatMessages';
 import ChatInput from '../Chats/ChatInput';
@@ -22,6 +23,11 @@ const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }
     setSelectedUserName('');
   };
 
+  const handleBackToDMs = () => {
+    // Navigate back to DM list (this will be handled by the parent component)
+    window.history.back();
+  };
+
   return (
     <>
       <Box sx={{
@@ -33,6 +39,36 @@ const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }
         boxShadow: 0,
         overflow: 'hidden'
       }}>
+        {/* Mobile Back Button */}
+        <Box sx={{
+          display: { xs: 'flex', sm: 'flex', md: 'none' },
+          alignItems: 'center',
+          p: 1,
+          borderBottom: '1px solid #eee',
+          bgcolor: '#faf6fa',
+          gap: 1
+        }}>
+          <IconButton
+            onClick={handleBackToDMs}
+            size="small"
+            sx={{
+              color: '#4c064c',
+              '&:hover': {
+                bgcolor: 'rgba(76, 6, 76, 0.1)'
+              }
+            }}
+          >
+            <ArrowBackIcon />
+          </IconButton>
+          <Typography sx={{ 
+            fontSize: '0.9rem', 
+            fontWeight: 600,
+            color: '#4c064c'
+          }}>
+            Back to DMs
+          </Typography>
+        </Box>
+
         <DMHeader 
           name={name} 
           avatarUrl={avatarUrl} 

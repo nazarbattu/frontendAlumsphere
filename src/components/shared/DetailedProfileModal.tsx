@@ -1,19 +1,8 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { 
-  Box, 
-  Typography, 
-  Avatar, 
-  Divider, 
-  Button, 
-  Dialog,
-  DialogContent,
-  IconButton,
-  CircularProgress,
-  Tabs,
-  Tab,
-  Card,
-  CardContent
+import {
+  Box, Typography, Avatar, Divider, Button, Dialog, DialogContent, IconButton,
+  CircularProgress, Tabs, Tab, Card, CardContent
 } from '@mui/material';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import TwitterIcon from '@mui/icons-material/Twitter';
@@ -23,6 +12,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import BusinessIcon from '@mui/icons-material/Business';
 import SchoolIcon from '@mui/icons-material/School';
 import { useToast } from '@/components/UI/Toast';
+import { useRouter } from 'next/navigation';
 
 interface DetailedProfileModalProps {
   open: boolean;
@@ -36,26 +26,22 @@ interface UserData {
   location?: string;
   position?: string;
   company?: string;
+  socialLinks?: {
+    linkedin?: string;
+    twitter?: string;
+    email?: string;
+  };
   experience?: Array<{
     company: string;
     position: string;
     duration: string;
-    from: string;
-    to: string;
   }>;
   education?: Array<{
     institution: string;
     degree: string;
     field: string;
     duration: string;
-    from: string;
-    to: string;
   }>;
-  socialLinks?: {
-    linkedin?: string;
-    twitter?: string;
-    email?: string;
-  };
 }
 
 interface TabPanelProps {
@@ -71,8 +57,8 @@ function TabPanel(props: TabPanelProps) {
     <div
       role="tabpanel"
       hidden={value !== index}
-      id={`profile-tabpanel-${index}`}
-      aria-labelledby={`profile-tab-${index}`}
+      id={`simple-tabpanel-${index}`}
+      aria-labelledby={`simple-tab-${index}`}
       {...other}
     >
       {value === index && (
@@ -89,6 +75,7 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
   const [userData, setUserData] = useState<UserData | null>(null);
   const [tabValue, setTabValue] = useState(0);
   const { showToast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     if (open && userName) {
@@ -96,52 +83,40 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
     }
   }, [open, userName]);
 
-  useEffect(() => {
-    if (!open) {
-      setTabValue(0);
-    }
-  }, [open]);
-
   const fetchUserData = async () => {
     setLoading(true);
     try {
-      // Mock data - replace with actual API call
+      // Mock data - in real app, fetch from API
       const mockUserData: UserData = {
         name: userName,
         location: "San Francisco, CA",
         position: "Senior Developer",
         company: "TechCorp Solutions",
+        socialLinks: {
+          linkedin: `@${userName.toLowerCase().replace(' ', '')}`,
+          twitter: `@${userName.toLowerCase().replace(' ', '')}`,
+          email: `${userName.toLowerCase().replace(' ', '.')}@example.com`
+        },
         experience: [
           {
             company: "TechCorp Solutions",
             position: "Senior Developer",
-            duration: "2022 - Present",
-            from: "2022",
-            to: "Present"
+            duration: "2022 - Present"
           },
           {
             company: "StartupX",
             position: "Full Stack Developer",
-            duration: "2020 - 2022",
-            from: "2020",
-            to: "2022"
+            duration: "2020 - 2022"
           }
         ],
         education: [
           {
             institution: "Stanford University",
-            degree: "B.S.",
+            degree: "Bachelor's",
             field: "Computer Science",
-            duration: "2016 - 2020",
-            from: "2016",
-            to: "2020"
+            duration: "2016 - 2020"
           }
-        ],
-        socialLinks: {
-          linkedin: "@alicejohnson@linkedin.com",
-          twitter: "@alicejohnson",
-          email: "alice.johnson@example.com"
-        }
+        ]
       };
       
       setUserData(mockUserData);
@@ -154,11 +129,14 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
   };
 
   const handleSendDM = () => {
-    console.log('Send DM to:', userName);
-    showToast('DM functionality coming soon!', 'info');
+    // Navigate to DM page with the specific user
+    const encodedUserName = encodeURIComponent(userName);
+    router.push(`/dms?user=${encodedUserName}`);
+    onClose(); // Close the profile modal
   };
 
   const handleSocialLinkClick = (platform: string, handle: string) => {
+    // TODO: Implement social link navigation
     console.log(`Navigate to ${platform}: ${handle}`);
     showToast(`${platform} link clicked!`, 'info');
   };
@@ -222,7 +200,11 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
             </Box>
 
             {/* User Overview Section */}
-            <Box sx={{ p: 4, borderBottom: '1px solid #e0e0e0' }}>
+            <Box sx={{ 
+              p: 4, 
+              bgcolor: '#f7f2fa',
+              borderBottom: '1px solid #e0e0e0'
+            }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
                 {/* Avatar */}
                 <Avatar
@@ -247,14 +229,18 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
                     {userData.name}
                   </Typography>
                   <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
-                    {userData.name} - {userData.position}
+                    {userData.position} @ {userData.company}
                   </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <LocationOnIcon sx={{ fontSize: 18, color: '#666', mr: 1 }} />
                     <Typography variant="body1" color="text.secondary">
                       {userData.location}
                     </Typography>
                   </Box>
+                </Box>
+
+                {/* Action Buttons - Right */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
                   <Button
                     variant="contained"
                     size="medium"
@@ -270,146 +256,110 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
                       }
                     }}
                   >
-                    Send DM
+                    SEND DM
                   </Button>
                 </Box>
+              </Box>
 
-                {/* Social Links - Right */}
-                <Box sx={{ minWidth: 280 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, color: '#333' }}>
-                    Social Links
-                  </Typography>
+              {/* Social Links - Horizontal Layout */}
+              <Box sx={{ mt: 4 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, color: '#333' }}>
+                  SOCIAL LINKS
+                </Typography>
+                
+                <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                  {userData.socialLinks?.linkedin && (
+                    <Box 
+                      sx={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        p: 2, 
+                        cursor: 'pointer',
+                        borderRadius: 2,
+                        border: '1px solid #e0e0e0',
+                        bgcolor: '#fff',
+                        minWidth: 200,
+                        transition: 'all 0.2s ease',
+                        '&:hover': { 
+                          backgroundColor: '#f8f9fa',
+                          borderColor: '#0077b5'
+                        }
+                      }}
+                      onClick={() => handleSocialLinkClick('LinkedIn', userData.socialLinks!.linkedin!)}
+                    >
+                      <LinkedInIcon sx={{ color: '#0077b5', mr: 1.5, fontSize: 20 }} />
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#333' }}>
+                          LinkedIn
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {userData.socialLinks.linkedin}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
                   
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {userData.socialLinks?.linkedin && (
-                      <Box 
-                        sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          p: 2.5, 
-                          cursor: 'pointer',
-                          borderRadius: 2,
-                          border: '1px solid #e0e0e0',
-                          bgcolor: '#fff',
-                          transition: 'all 0.2s ease',
-                          '&:hover': { 
-                            backgroundColor: '#f8f9fa',
-                            borderColor: '#4c064c',
-                            transform: 'translateX(4px)',
-                            boxShadow: '0 2px 8px rgba(76, 6, 76, 0.1)'
-                          }
-                        }}
-                        onClick={() => handleSocialLinkClick('LinkedIn', userData.socialLinks!.linkedin!)}
-                      >
-                        <Box sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          width: 40,
-                          height: 40,
-                          borderRadius: 1,
-                          bgcolor: '#0077b5',
-                          mr: 2
-                        }}>
-                          <LinkedInIcon sx={{ color: '#fff', fontSize: 20 }} />
-                        </Box>
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#333', mb: 0.5 }}>
-                            LinkedIn
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {userData.socialLinks.linkedin}
-                          </Typography>
-                        </Box>
+                  {userData.socialLinks?.twitter && (
+                    <Box 
+                      sx={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        p: 2, 
+                        cursor: 'pointer',
+                        borderRadius: 2,
+                        border: '1px solid #e0e0e0',
+                        bgcolor: '#fff',
+                        minWidth: 200,
+                        transition: 'all 0.2s ease',
+                        '&:hover': { 
+                          backgroundColor: '#f8f9fa',
+                          borderColor: '#1da1f2'
+                        }
+                      }}
+                      onClick={() => handleSocialLinkClick('Twitter', userData.socialLinks!.twitter!)}
+                    >
+                      <TwitterIcon sx={{ color: '#1da1f2', mr: 1.5, fontSize: 20 }} />
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#333' }}>
+                          Twitter
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {userData.socialLinks.twitter}
+                        </Typography>
                       </Box>
-                    )}
-                    
-                    {userData.socialLinks?.twitter && (
-                      <Box 
-                        sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          p: 2.5, 
-                          cursor: 'pointer',
-                          borderRadius: 2,
-                          border: '1px solid #e0e0e0',
-                          bgcolor: '#fff',
-                          transition: 'all 0.2s ease',
-                          '&:hover': { 
-                            backgroundColor: '#f8f9fa',
-                            borderColor: '#4c064c',
-                            transform: 'translateX(4px)',
-                            boxShadow: '0 2px 8px rgba(76, 6, 76, 0.1)'
-                          }
-                        }}
-                        onClick={() => handleSocialLinkClick('Twitter', userData.socialLinks!.twitter!)}
-                      >
-                        <Box sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          width: 40,
-                          height: 40,
-                          borderRadius: 1,
-                          bgcolor: '#1da1f2',
-                          mr: 2
-                        }}>
-                          <TwitterIcon sx={{ color: '#fff', fontSize: 20 }} />
-                        </Box>
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#333', mb: 0.5 }}>
-                            Twitter
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {userData.socialLinks.twitter}
-                          </Typography>
-                        </Box>
+                    </Box>
+                  )}
+                  
+                  {userData.socialLinks?.email && (
+                    <Box 
+                      sx={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        p: 2, 
+                        cursor: 'pointer',
+                        borderRadius: 2,
+                        border: '1px solid #e0e0e0',
+                        bgcolor: '#fff',
+                        minWidth: 200,
+                        transition: 'all 0.2s ease',
+                        '&:hover': { 
+                          backgroundColor: '#f8f9fa',
+                          borderColor: '#ea4335'
+                        }
+                      }}
+                      onClick={() => handleSocialLinkClick('Email', userData.socialLinks!.email!)}
+                    >
+                      <EmailIcon sx={{ color: '#ea4335', mr: 1.5, fontSize: 20 }} />
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#333' }}>
+                          Email
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {userData.socialLinks.email}
+                        </Typography>
                       </Box>
-                    )}
-                    
-                    {userData.socialLinks?.email && (
-                      <Box 
-                        sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          p: 2.5, 
-                          cursor: 'pointer',
-                          borderRadius: 2,
-                          border: '1px solid #e0e0e0',
-                          bgcolor: '#fff',
-                          transition: 'all 0.2s ease',
-                          '&:hover': { 
-                            backgroundColor: '#f8f9fa',
-                            borderColor: '#4c064c',
-                            transform: 'translateX(4px)',
-                            boxShadow: '0 2px 8px rgba(76, 6, 76, 0.1)'
-                          }
-                        }}
-                        onClick={() => handleSocialLinkClick('Email', userData.socialLinks!.email!)}
-                      >
-                        <Box sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          width: 40,
-                          height: 40,
-                          borderRadius: 1,
-                          bgcolor: '#ea4335',
-                          mr: 2
-                        }}>
-                          <EmailIcon sx={{ color: '#fff', fontSize: 20 }} />
-                        </Box>
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#333', mb: 0.5 }}>
-                            Email
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {userData.socialLinks.email}
-                          </Typography>
-                        </Box>
-                      </Box>
-                    )}
-                  </Box>
+                    </Box>
+                  )}
                 </Box>
               </Box>
             </Box>
@@ -426,8 +376,7 @@ export default function DetailedProfileModal({ open, onClose, userName }: Detail
                     fontSize: '1rem',
                     textTransform: 'none',
                     minHeight: 60,
-                    minWidth: 120,
-                    mx: 2,
+                    flex: 1,
                     '&.Mui-selected': {
                       color: '#4c064c'
                     }

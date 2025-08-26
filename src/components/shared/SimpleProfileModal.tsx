@@ -16,6 +16,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import CloseIcon from '@mui/icons-material/Close';
 import { useToast } from '@/components/UI/Toast';
+import { useRouter } from 'next/navigation';
 import DetailedProfileModal from './DetailedProfileModal';
 
 interface SimpleProfileModalProps {
@@ -42,6 +43,7 @@ export default function SimpleProfileModal({ open, onClose, userName }: SimplePr
   const [userData, setUserData] = useState<UserData | null>(null);
   const [detailedModalOpen, setDetailedModalOpen] = useState(false);
   const { showToast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     if (open && userName) {
@@ -76,9 +78,10 @@ export default function SimpleProfileModal({ open, onClose, userName }: SimplePr
   };
 
   const handleSendDM = () => {
-    // TODO: Implement send DM functionality
-    console.log('Send DM to:', userName);
-    showToast('DM functionality coming soon!', 'info');
+    // Navigate to DM page with the specific user
+    const encodedUserName = encodeURIComponent(userName);
+    router.push(`/dms?user=${encodedUserName}`);
+    onClose(); // Close the profile modal
   };
 
   const handleViewProfile = () => {

@@ -19,6 +19,7 @@ interface UserContextType {
   updateUserData: (userData: User) => void;
   clearUserData: () => void;
   refreshUserData: () => Promise<void>;
+  setTestUserData: () => void; // Temporary for testing
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -88,6 +89,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
     clearUserData();
   };
 
+  // Temporary function for testing - remove in production
+  const setTestUserData = () => {
+    const testUser: EssentialUserData = {
+      photoUrl: '/avatars/ryan-taylor.jpg',
+      email: 'ryan.taylor@example.com',
+      userName: 'Ryan Taylor',
+      roles: [{ _id: '1', code: 'USER' }],
+      _id: 'test-user-id'
+    };
+    setUser(testUser);
+    storeUserData(testUser);
+    console.log('Test user data set:', testUser);
+  };
+
   const refreshUserData = async () => {
     setIsLoading(true);
     setError(null);
@@ -132,6 +147,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         updateUserData,
         clearUserData: clearUserDataContext,
         refreshUserData,
+        setTestUserData,
       }}
     >
       {children}
