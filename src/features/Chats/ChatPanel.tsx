@@ -3,9 +3,7 @@ import { Box } from '@mui/material';
 import ChatHeader from './ChatHeader';
 import ChatMessages from './ChatMessages';
 import ChatInput from './ChatInput';
-// TODO: These components don't exist in the project yet - uncomment when implemented
-// import UserProfileSidebar from '@/features/profile/UserProfileSidebar';
-// import ProfileModal from '@/features/profile/ProfileModal';
+import SimpleProfileModal from '@/components/shared/SimpleProfileModal';
 
 interface ChatPanelProps {
   name: string;
@@ -15,30 +13,18 @@ interface ChatPanelProps {
 }
 
 const ChatPanel: React.FC<ChatPanelProps> = ({ name, avatarUrl, isGroup, memberCount }) => {
-  // TODO: These state variables are for profile functionality that doesn't exist yet
-  // const [sidebarOpen, setSidebarOpen] = React.useState(false);
-  // const [selectedUser, setSelectedUser] = React.useState<any>(null);
-  // const [profileModalOpen, setProfileModalOpen] = React.useState(false);
+  const [profileModalOpen, setProfileModalOpen] = React.useState(false);
+  const [selectedUserName, setSelectedUserName] = React.useState<string>('');
 
   const handleUserClick = (user: any) => {
-    // TODO: Implement user profile functionality when components are available
-    console.log('User clicked:', user);
-    // setSelectedUser(user);
-    // setSidebarOpen(true);
+    setSelectedUserName(user.name);
+    setProfileModalOpen(true);
   };
 
-  // TODO: These functions are for profile functionality that doesn't exist yet
-  // const handleCloseSidebar = () => {
-  //   setSidebarOpen(false);
-  // };
-
-  // const handleViewProfile = () => {
-  //   setProfileModalOpen(true);
-  // };
-
-  // const handleCloseProfileModal = () => {
-  //   setProfileModalOpen(false);
-  // };
+  const handleCloseProfileModal = () => {
+    setProfileModalOpen(false);
+    setSelectedUserName('');
+  };
 
   return (
     <>
@@ -66,21 +52,11 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ name, avatarUrl, isGroup, memberC
         </Box>
       </Box>
       
-      {/* TODO: Uncomment when UserProfileSidebar component is implemented */}
-      {/* <UserProfileSidebar
-        open={sidebarOpen}
-        onClose={handleCloseSidebar}
-        user={selectedUser}
-        onSendDM={() => {}}
-        onViewProfile={handleViewProfile}
-      /> */}
-      
-      {/* TODO: Uncomment when ProfileModal component is implemented */}
-      {/* <ProfileModal
+      <SimpleProfileModal
         open={profileModalOpen}
         onClose={handleCloseProfileModal}
-        user={selectedUser}
-      /> */}
+        userName={selectedUserName}
+      />
     </>
   );
 };

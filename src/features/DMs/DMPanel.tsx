@@ -5,14 +5,21 @@ import { Box } from '@mui/material';
 import DMHeader from './DMHeader';
 import ChatMessages from '../Chats/ChatMessages';
 import ChatInput from '../Chats/ChatInput';
+import SimpleProfileModal from '@/components/shared/SimpleProfileModal';
 import { DMPanelProps } from './DMTypes';
 
-
-
 const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }) => {
+  const [profileModalOpen, setProfileModalOpen] = React.useState(false);
+  const [selectedUserName, setSelectedUserName] = React.useState<string>('');
+
   const handleUserClick = (user: any) => {
-    // TODO: Implement user profile functionality when components are available
-    console.log('User clicked:', user);
+    setSelectedUserName(user.name);
+    setProfileModalOpen(true);
+  };
+
+  const handleCloseProfileModal = () => {
+    setProfileModalOpen(false);
+    setSelectedUserName('');
   };
 
   return (
@@ -45,6 +52,12 @@ const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }
           <ChatInput />
         </Box>
       </Box>
+      
+      <SimpleProfileModal
+        open={profileModalOpen}
+        onClose={handleCloseProfileModal}
+        userName={selectedUserName}
+      />
     </>
   );
 };
