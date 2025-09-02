@@ -7,40 +7,19 @@ import TagIcon from '@mui/icons-material/Tag';
 import PersonIcon from '@mui/icons-material/Person';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 
-// Mock chat data - replace with actual data from backend later
-const mockChannels = [
-  {
-    id: '1',
-    name: 'General Discussion',
-    isGroup: true,
-    memberCount: 15,
-    lastMessage: 'Great to see everyone! This platform looks amazing.',
-    lastMessageTime: '9:10 AM',
-    unreadCount: 2,
-    avatarUrl: undefined
-  },
-  {
-    id: '2',
-    name: 'Alumni Updates',
-    isGroup: true,
-    memberCount: 8,
-    lastMessage: 'New job opportunities posted!',
-    lastMessageTime: '8:45 AM',
-    unreadCount: 0,
-    avatarUrl: undefined
-  },
-  {
-    id: '3',
-    name: 'Tech Talk',
-    isGroup: true,
-    memberCount: 23,
-    lastMessage: 'Anyone familiar with React 18?',
-    lastMessageTime: '7:30 AM',
-    unreadCount: 5,
-    avatarUrl: undefined
-  }
-];
+// Chat interface
+interface Chat {
+  id: string;
+  name: string;
+  isGroup: boolean;
+  memberCount?: number;
+  avatarUrl?: string;
+  lastMessage?: string;
+  lastMessageTime?: string;
+  unreadCount?: number;
+}
 
+// Mock direct messages data - replace with actual data from backend later
 const mockDirectMessages = [
   {
     id: '4',
@@ -73,21 +52,23 @@ const mockDirectMessages = [
 
 interface ChatSidebarProps {
   selectedChatId?: string;
-  onChatSelect: (chat: any) => void;
+  onChatSelect: (chat: Chat) => void;
   onFilterClick?: () => void;
   onNewChatClick?: () => void;
+  channels?: Chat[]; // Add channels prop
 }
 
 const ChatSidebar: React.FC<ChatSidebarProps> = ({ 
   selectedChatId, 
   onChatSelect, 
   onFilterClick, 
-  onNewChatClick 
+  onNewChatClick,
+  channels = [] // Default to empty array
 }) => {
   const [channelsExpanded, setChannelsExpanded] = useState(true);
   const [directMessagesExpanded, setDirectMessagesExpanded] = useState(true);
 
-  const renderChatList = (chats: any[]) => (
+  const renderChatList = (chats: Chat[]) => (
     <List sx={{ py: 0 }}>
       {chats.map((chat) => (
         <React.Fragment key={chat.id}>
@@ -308,7 +289,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 color: (() => {
-                  const hasUnread = mockChannels.some(chat => chat.unreadCount > 0);
+                  const hasUnread = channels.some(chat => chat.unreadCount > 0);
                   return hasUnread ? '#e53e3e' : '#4c064c';
                 })(),
                 textTransform: 'uppercase',
@@ -326,7 +307,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 borderRadius: 1,
                 fontWeight: 500
               }}>
-                {mockChannels.length}
+                {channels.length}
               </Typography>
             </Box>
             
@@ -378,7 +359,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </Box>
           </Box>
           <Collapse in={channelsExpanded} timeout={200}>
-            {renderChatList(mockChannels)}
+            {renderChatList(channels)}
           </Collapse>
         </Box>
 

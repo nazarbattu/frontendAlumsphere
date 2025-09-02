@@ -1,13 +1,16 @@
 'use client'
 
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField } from '@mui/material';
 import { ChatProvider } from '@/contexts/ChatContext';
 import ChatPanel from './ChatPanel';
 import ChatSidebar from './ChatSidebar';
 
 export default function ChatsPage() {
   const [selectedChat, setSelectedChat] = React.useState<any>(null);
+  const [showCreateChannelModal, setShowCreateChannelModal] = React.useState(false);
+  const [newChannelName, setNewChannelName] = React.useState('');
+  const [newChannelDescription, setNewChannelDescription] = React.useState('');
 
   const handleChatSelect = (chat: any) => {
     setSelectedChat(chat);
@@ -19,8 +22,28 @@ export default function ChatsPage() {
   };
 
   const handleNewChatClick = () => {
-    // TODO: Implement new chat functionality
-    console.log('New chat clicked');
+    setShowCreateChannelModal(true);
+  };
+
+  const handleCreateChannel = () => {
+    if (newChannelName.trim()) {
+      // TODO: Implement actual channel creation API call
+      console.log('Creating channel:', {
+        name: newChannelName.trim(),
+        description: newChannelDescription.trim()
+      });
+      
+      // Reset form and close modal
+      setNewChannelName('');
+      setNewChannelDescription('');
+      setShowCreateChannelModal(false);
+    }
+  };
+
+  const handleCloseCreateModal = () => {
+    setNewChannelName('');
+    setNewChannelDescription('');
+    setShowCreateChannelModal(false);
   };
 
   return (
@@ -126,7 +149,7 @@ export default function ChatsPage() {
                   fontSize: { xs: '1.1rem', sm: '1.25rem' }
                 }}
               >
-                Select a conversation to start chatting
+                Select a conversation to start messaging
               </Typography>
               <Typography 
                 variant="body2" 
@@ -135,12 +158,98 @@ export default function ChatsPage() {
                   fontSize: { xs: '0.8rem', sm: '0.875rem' }
                 }}
               >
-                Choose from the conversations on the left
+                Choose from your channels and direct messages on the left
               </Typography>
             </Box>
           )}
         </Box>
       </Box>
+
+      {/* Create Channel Modal */}
+      <Dialog 
+        open={showCreateChannelModal} 
+        onClose={handleCloseCreateModal}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ 
+          bgcolor: '#faf6fa', 
+          borderBottom: '1px solid #e0e0e0',
+          fontWeight: 600
+        }}>
+          Create New Channel
+        </DialogTitle>
+        <DialogContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <TextField
+              label="Channel Name"
+              value={newChannelName}
+              onChange={(e) => setNewChannelName(e.target.value)}
+              placeholder="e.g., #general-discussion"
+              fullWidth
+              required
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: '#ddd',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: '#4c064c',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#4c064c',
+                  },
+                },
+              }}
+            />
+            <TextField
+              label="Description (Optional)"
+              value={newChannelDescription}
+              onChange={(e) => setNewChannelDescription(e.target.value)}
+              placeholder="What is this channel about?"
+              fullWidth
+              multiline
+              rows={3}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: '#ddd',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: '#4c064c',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#4c064c',
+                  },
+                },
+              }}
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, bgcolor: '#faf6fa' }}>
+          <Button 
+            onClick={handleCloseCreateModal}
+            sx={{ 
+              color: '#666',
+              '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.04)' }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleCreateChannel}
+            disabled={!newChannelName.trim()}
+            variant="contained"
+            sx={{ 
+              bgcolor: '#4c064c',
+              '&:hover': { bgcolor: '#3a054a' },
+              '&:disabled': { bgcolor: '#ccc' }
+            }}
+          >
+            Create Channel
+          </Button>
+        </DialogActions>
+      </Dialog>
     </ChatProvider>
   );
 } 

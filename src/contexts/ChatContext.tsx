@@ -51,7 +51,7 @@ interface ChatContextType {
   isTyping: boolean;
   currentUser: string;
   messagesEndRef: React.RefObject<HTMLDivElement>;
-  sendMessage: (html: string, replyTo?: ReplyTo, files?: any[]) => void;
+  sendMessage: (html: string, replyTo?: ReplyTo, files?: File[]) => void;
   editMessage: (msgId: string, html: string, files?: any[]) => void;
   addReaction: (msgId: string, emoji: string, user: string) => void;
   removeReaction: (msgId: string, emoji: string, user: string) => void;
@@ -123,7 +123,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   };
 
   // Send message function
-  const sendMessage = useCallback((html: string, replyTo?: ReplyTo, files?: any[]) => {
+  const sendMessage = useCallback((html: string, replyTo?: ReplyTo, files?: File[]) => {
     const timestamp = formatTime();
     const messageId = createMessageId(html, timestamp);
     
@@ -141,6 +141,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       recentMessagesRef.current.delete(messageId);
     }, 5000);
 
+    // Process files if provided
+    const processedFiles = files?.map((file, index) => ({
+      id: `${Date.now()}-${index}`,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      url: URL.createObjectURL(file), // Create object URL for preview
+      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+    })) || [];
+
     const newMessage: ChatMessage = {
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       user: currentUser,
@@ -148,10 +158,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       timestamp,
       isCurrentUser: true,
       replyTo,
-      files,
+      files: processedFiles,
     };
 
-    console.log('Sending message as:', currentUser, 'with ID:', newMessage.id);
+    console.log('Sending message as:', currentUser, 'with ID:', newMessage.id, 'Files:', processedFiles.length);
 
     const today = getTodayString();
     
