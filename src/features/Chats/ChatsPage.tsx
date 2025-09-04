@@ -6,13 +6,56 @@ import { ChatProvider } from '@/contexts/ChatContext';
 import ChatPanel from './ChatPanel';
 import ChatSidebar from './ChatSidebar';
 
+// Mock chat data structure
+interface Chat {
+  id: string;
+  name: string;
+  isGroup: boolean;
+  memberCount?: number;
+  avatarUrl?: string;
+  lastMessage?: string;
+  lastMessageTime?: string;
+  unreadCount?: number;
+}
+
 export default function ChatsPage() {
-  const [selectedChat, setSelectedChat] = React.useState<any>(null);
+  const [selectedChat, setSelectedChat] = React.useState<Chat | null>(null);
   const [showCreateChannelModal, setShowCreateChannelModal] = React.useState(false);
   const [newChannelName, setNewChannelName] = React.useState('');
   const [newChannelDescription, setNewChannelDescription] = React.useState('');
+  
+  // Mock channels data - in a real app, this would come from an API
+  const [channels, setChannels] = React.useState<Chat[]>([
+    {
+      id: '1',
+      name: 'General Discussion',
+      isGroup: true,
+      memberCount: 15,
+      lastMessage: 'Great to see everyone! T...',
+      lastMessageTime: '9:10 AM',
+      unreadCount: 2
+    },
+    {
+      id: '2',
+      name: 'Alumni Updates',
+      isGroup: true,
+      memberCount: 8,
+      lastMessage: 'New job opportunities po...',
+      lastMessageTime: '8:45 AM',
+      unreadCount: 0
+    },
+    {
+      id: '3',
+      name: 'Tech Talk',
+      isGroup: true,
+      memberCount: 23,
+      lastMessage: 'Anyone familiar with Rea...',
+      lastMessageTime: '7:30 AM',
+      unreadCount: 5
+    }
+  ]);
 
-  const handleChatSelect = (chat: any) => {
+  const handleChatSelect = (chat: Chat) => {
     setSelectedChat(chat);
   };
 
@@ -27,16 +70,36 @@ export default function ChatsPage() {
 
   const handleCreateChannel = () => {
     if (newChannelName.trim()) {
-      // TODO: Implement actual channel creation API call
-      console.log('Creating channel:', {
+      // Create new channel
+      const newChannel: Chat = {
+        id: Date.now().toString(), // Simple ID generation
         name: newChannelName.trim(),
-        description: newChannelDescription.trim()
-      });
+        isGroup: true,
+        memberCount: 1, // Start with 1 member (the creator)
+        lastMessage: 'Channel created',
+        lastMessageTime: new Date().toLocaleTimeString('en-US', { 
+          hour: '2-digit', 
+          minute: '2-digit',
+          hour12: true 
+        }),
+        unreadCount: 0
+      };
+
+      // Add new channel to the list
+      setChannels(prevChannels => [newChannel, ...prevChannels]);
+      
+      // Select the newly created channel
+      setSelectedChat(newChannel);
+      
+      // Show success message
+      alert(`Channel "${newChannelName.trim()}" created successfully!`);
       
       // Reset form and close modal
       setNewChannelName('');
       setNewChannelDescription('');
       setShowCreateChannelModal(false);
+    } else {
+      console.log('Channel name is empty, cannot create channel');
     }
   };
 
@@ -83,6 +146,7 @@ export default function ChatsPage() {
             onChatSelect={handleChatSelect}
             onFilterClick={handleFilterClick}
             onNewChatClick={handleNewChatClick}
+            channels={channels} // Pass channels data to sidebar
           />
         </Box>
 

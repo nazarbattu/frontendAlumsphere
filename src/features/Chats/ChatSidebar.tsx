@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Box, Typography, Avatar, List, ListItem, ListItemAvatar, ListItemText, ListItemButton, Divider, Badge, IconButton, Tooltip, Collapse } from '@mui/material';
+import { Box, Typography, Avatar, List, ListItem, ListItemAvatar, ListItemText, ListItemButton, Divider, Badge, IconButton, Tooltip, Collapse, Menu, MenuItem, ListItemIcon } from '@mui/material';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import TagIcon from '@mui/icons-material/Tag';
 import PersonIcon from '@mui/icons-material/Person';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
+import CheckIcon from '@mui/icons-material/Check';
+import NotificationsIcon from '@mui/icons-material/Notifications';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 
 // Chat interface
 interface Chat {
@@ -67,6 +69,47 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
 }) => {
   const [channelsExpanded, setChannelsExpanded] = useState(true);
   const [directMessagesExpanded, setDirectMessagesExpanded] = useState(true);
+  const [filterAnchorEl, setFilterAnchorEl] = useState<null | HTMLElement>(null);
+  const [currentFilter, setCurrentFilter] = useState<'all' | 'unreads' | 'mentions'>('all');
+
+  const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
+    setFilterAnchorEl(event.currentTarget);
+  };
+
+  const handleFilterClose = () => {
+    setFilterAnchorEl(null);
+  };
+
+  const handleFilterSelect = (filter: 'all' | 'unreads' | 'mentions') => {
+    setCurrentFilter(filter);
+    handleFilterClose();
+  };
+
+  const getFilteredChannels = () => {
+    switch (currentFilter) {
+      case 'unreads':
+        return channels.filter(chat => (chat.unreadCount || 0) > 0);
+      case 'mentions':
+        // For now, return channels with unread messages as a placeholder
+        // In a real app, this would filter by actual mentions
+        return channels.filter(chat => (chat.unreadCount || 0) > 0);
+      default:
+        return channels;
+    }
+  };
+
+  const getFilteredDirectMessages = () => {
+    switch (currentFilter) {
+      case 'unreads':
+        return mockDirectMessages.filter(dm => (dm.unreadCount || 0) > 0);
+      case 'mentions':
+        // For now, return DMs with unread messages as a placeholder
+        // In a real app, this would filter by actual mentions
+        return mockDirectMessages.filter(dm => (dm.unreadCount || 0) > 0);
+      default:
+        return mockDirectMessages;
+    }
+  };
 
   const renderChatList = (chats: Chat[]) => (
     <List sx={{ py: 0 }}>
@@ -94,24 +137,18 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
               }}
             >
               <ListItemAvatar>
-                <Badge
-                  badgeContent={chat.unreadCount}
-                  color="primary"
-                  invisible={chat.unreadCount === 0}
+                <Avatar 
+                  sx={{ 
+                    width: 40, 
+                    height: 40, 
+                    bgcolor: chat.isGroup ? '#e6c6f7' : '#4c064c',
+                    color: chat.isGroup ? '#4c064c' : '#fff',
+                    fontWeight: 600,
+                    fontSize: '1rem'
+                  }}
                 >
-                  <Avatar 
-                    sx={{ 
-                      width: 40, 
-                      height: 40, 
-                      bgcolor: chat.isGroup ? '#e6c6f7' : '#4c064c',
-                      color: chat.isGroup ? '#4c064c' : '#fff',
-                      fontWeight: 600,
-                      fontSize: '1rem'
-                    }}
-                  >
-                    {chat.isGroup ? '#' : chat.name[0]}
-                  </Avatar>
-                </Badge>
+                  {chat.isGroup ? '#' : chat.name[0]}
+                </Avatar>
               </ListItemAvatar>
               <ListItemText
                 primary={
@@ -148,20 +185,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                     }}>
                       {chat.lastMessage}
                     </Typography>
-                    {chat.isGroup && (
-                      <Typography sx={{ 
-                        fontSize: '0.65rem', 
-                        color: '#4c064c',
-                        fontWeight: 600,
-                        bgcolor: selectedChatId === chat.id ? 'rgba(76, 6, 76, 0.2)' : 'rgba(76, 6, 76, 0.1)',
-                        px: 0.8,
-                        py: 0.2,
-                        borderRadius: 1,
-                        transition: 'all 0.2s ease'
-                      }}>
-                        {chat.memberCount}
-                      </Typography>
-                    )}
                   </Box>
                 }
               />
@@ -196,17 +219,18 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       }}>
         {/* Left: Filter Icon - aligned with accordion header icons */}
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tooltip title="Filter conversations">
+          <Tooltip title={`Current filter: ${currentFilter === 'all' ? 'All Activity' : currentFilter === 'unreads' ? 'Unreads Only' : 'Mentions Only'}`}>
             <IconButton
               size="small"
-              onClick={onFilterClick}
+              onClick={handleFilterClick}
               sx={{
-                color: '#4c064c',
+                color: currentFilter === 'all' ? '#4c064c' : '#e53e3e',
+                bgcolor: currentFilter === 'all' ? 'transparent' : 'rgba(229, 62, 62, 0.1)',
                 transition: 'all 0.2s ease',
                 p: 0,
                 ml: { xs: '0px', sm: '0px', md: '-2px' }, // Responsive alignment
                 '&:hover': { 
-                  bgcolor: 'rgba(76, 6, 76, 0.1)',
+                  bgcolor: currentFilter === 'all' ? 'rgba(76, 6, 76, 0.1)' : 'rgba(229, 62, 62, 0.2)',
                   transform: 'scale(1.05)',
                 }
               }}
@@ -215,6 +239,92 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </IconButton>
           </Tooltip>
         </Box>
+
+        {/* Filter Dropdown Menu */}
+        <Menu
+          anchorEl={filterAnchorEl}
+          open={Boolean(filterAnchorEl)}
+          onClose={handleFilterClose}
+          PaperProps={{
+            sx: {
+              borderRadius: 2,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+              minWidth: 180
+            }
+          }}
+        >
+          <MenuItem 
+            onClick={() => handleFilterSelect('all')}
+            sx={{
+              bgcolor: currentFilter === 'all' ? 'rgba(76, 6, 76, 0.1)' : 'transparent',
+              '&:hover': {
+                bgcolor: currentFilter === 'all' ? 'rgba(76, 6, 76, 0.15)' : 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <VisibilityIcon sx={{ color: currentFilter === 'all' ? '#4c064c' : '#666' }} />
+            </ListItemIcon>
+            <ListItemText 
+              primary="All Activity" 
+              sx={{ 
+                color: currentFilter === 'all' ? '#4c064c' : '#333',
+                fontWeight: currentFilter === 'all' ? 600 : 400
+              }}
+            />
+            {currentFilter === 'all' && (
+              <CheckIcon sx={{ color: '#4c064c', ml: 1 }} />
+            )}
+          </MenuItem>
+          
+          <MenuItem 
+            onClick={() => handleFilterSelect('unreads')}
+            sx={{
+              bgcolor: currentFilter === 'unreads' ? 'rgba(229, 62, 62, 0.1)' : 'transparent',
+              '&:hover': {
+                bgcolor: currentFilter === 'unreads' ? 'rgba(229, 62, 62, 0.15)' : 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <NotificationsIcon sx={{ color: currentFilter === 'unreads' ? '#e53e3e' : '#666' }} />
+            </ListItemIcon>
+            <ListItemText 
+              primary="Unreads Only" 
+              sx={{ 
+                color: currentFilter === 'unreads' ? '#e53e3e' : '#333',
+                fontWeight: currentFilter === 'unreads' ? 600 : 400
+              }}
+            />
+            {currentFilter === 'unreads' && (
+              <CheckIcon sx={{ color: '#e53e3e', ml: 1 }} />
+            )}
+          </MenuItem>
+          
+          <MenuItem 
+            onClick={() => handleFilterSelect('mentions')}
+            sx={{
+              bgcolor: currentFilter === 'mentions' ? 'rgba(255, 193, 7, 0.1)' : 'transparent',
+              '&:hover': {
+                bgcolor: currentFilter === 'mentions' ? 'rgba(255, 193, 7, 0.15)' : 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <ListItemIcon>
+              <NotificationsIcon sx={{ color: currentFilter === 'mentions' ? '#ffc107' : '#666' }} />
+            </ListItemIcon>
+            <ListItemText 
+              primary="Mentions Only" 
+              sx={{ 
+                color: currentFilter === 'mentions' ? '#ffc107' : '#333',
+                fontWeight: currentFilter === 'mentions' ? 600 : 400
+              }}
+            />
+            {currentFilter === 'mentions' && (
+              <CheckIcon sx={{ color: '#ffc107', ml: 1 }} />
+            )}
+          </MenuItem>
+        </Menu>
 
         {/* Right: New Chat Icon */}
         <Tooltip title="Start new conversation">
@@ -289,7 +399,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 color: (() => {
-                  const hasUnread = channels.some(chat => chat.unreadCount > 0);
+                  const hasUnread = channels.some(chat => (chat.unreadCount || 0) > 0);
                   return hasUnread ? '#e53e3e' : '#4c064c';
                 })(),
                 textTransform: 'uppercase',
@@ -299,43 +409,15 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 Channels
               </Typography>
               <Typography sx={{
-                fontSize: '0.7rem',
-                color: '#666',
-                bgcolor: '#f0f0f0',
-                px: 0.8,
-                py: 0.2,
-                borderRadius: 1,
+                fontSize: '0.75rem',
                 fontWeight: 500
               }}>
-                {channels.length}
+                {getFilteredChannels().length}
               </Typography>
             </Box>
             
-            {/* Right side - Three dots menu and Expand/Collapse Arrow */}
+            {/* Right side - Expand/Collapse Arrow */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {/* Three dots menu - visible on hover */}
-              <Tooltip title="Channel options">
-                <IconButton
-                  size="small"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Add your channel options handler here
-                  }}
-                  sx={{
-                    opacity: 0,
-                    transition: 'opacity 0.2s ease',
-                    color: '#666',
-                    '&:hover': {
-                      bgcolor: 'rgba(76, 6, 76, 0.1)',
-                      color: '#4c064c',
-                    }
-                  }}
-                  className="accordion-options-btn"
-                >
-                  <MoreVertIcon sx={{ fontSize: '1rem' }} />
-                </IconButton>
-              </Tooltip>
-              
               {/* Expand/Collapse Arrow (Clickable) */}
               <IconButton
                 size="small"
@@ -359,7 +441,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </Box>
           </Box>
           <Collapse in={channelsExpanded} timeout={200}>
-            {renderChatList(channels)}
+            {renderChatList(getFilteredChannels())}
           </Collapse>
         </Box>
 
@@ -397,7 +479,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 color: (() => {
-                  const hasUnread = mockDirectMessages.some(chat => chat.unreadCount > 0);
+                  const hasUnread = mockDirectMessages.some(chat => (chat.unreadCount || 0) > 0);
                   return hasUnread ? '#e53e3e' : '#4c064c';
                 })(),
                 textTransform: 'uppercase',
@@ -407,43 +489,15 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 Direct Messages
               </Typography>
               <Typography sx={{
-                fontSize: '0.7rem',
-                color: '#666',
-                bgcolor: '#f0f0f0',
-                px: 0.8,
-                py: 0.2,
-                borderRadius: 1,
+                fontSize: '0.75rem',
                 fontWeight: 500
               }}>
-                {mockDirectMessages.length}
+                {getFilteredDirectMessages().length}
               </Typography>
             </Box>
             
-            {/* Right side - Three dots menu and Expand/Collapse Arrow */}
+            {/* Right side - Expand/Collapse Arrow */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {/* Three dots menu - visible on hover */}
-              <Tooltip title="Direct message options">
-                <IconButton
-                  size="small"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Add your DM options handler here
-                  }}
-                  sx={{
-                    opacity: 0,
-                    transition: 'opacity 0.2s ease',
-                    color: '#666',
-                    '&:hover': {
-                      bgcolor: 'rgba(76, 6, 76, 0.1)',
-                      color: '#4c064c',
-                    }
-                  }}
-                  className="accordion-options-btn"
-                >
-                  <MoreVertIcon sx={{ fontSize: '1rem' }} />
-                </IconButton>
-              </Tooltip>
-              
               {/* Expand/Collapse Arrow (Clickable) */}
               <IconButton
                 size="small"
@@ -467,7 +521,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </Box>
           </Box>
           <Collapse in={directMessagesExpanded} timeout={200}>
-            {renderChatList(mockDirectMessages)}
+            {renderChatList(getFilteredDirectMessages())}
           </Collapse>
         </Box>
       </Box>

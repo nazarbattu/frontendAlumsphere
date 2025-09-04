@@ -125,7 +125,7 @@ const ChatInput: React.FC = () => {
     setAttachedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const canSend = messageText.trim().length > 0 && !isSending;
+  const canSend = (messageText.trim().length > 0 || attachedFiles.length > 0) && !isSending;
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -424,7 +424,7 @@ const ChatInput: React.FC = () => {
             </Tooltip>
             
             {/* Send Button */}
-            <Tooltip title={canSend ? "Send message" : "Type a message to send"} placement="top">
+            <Tooltip title={canSend ? "Send message" : "Type a message or attach files to send"} placement="top">
               <IconButton
                 size="small" // Changed from medium to small
                 onClick={handleSendClick}
