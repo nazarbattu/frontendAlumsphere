@@ -131,8 +131,6 @@ export default function DMsPage() {
             <DMPanel
               name={selectedDM.name}
               avatarUrl={selectedDM.avatarUrl}
-              isOnline={selectedDM.isOnline}
-              lastSeen={selectedDM.lastSeen}
             />
           ) : (
             // Empty state when no DM is selected (desktop only)

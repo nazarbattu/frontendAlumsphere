@@ -9,7 +9,7 @@ import ChatInput from '../Chats/ChatInput';
 import SimpleProfileModal from '@/components/shared/SimpleProfileModal';
 import { DMPanelProps } from './DMTypes';
 
-const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }) => {
+const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl }) => {
   const [profileModalOpen, setProfileModalOpen] = React.useState(false);
   const [selectedUserName, setSelectedUserName] = React.useState<string>('');
 
@@ -72,8 +72,6 @@ const DMPanel: React.FC<DMPanelProps> = ({ name, avatarUrl, isOnline, lastSeen }
         <DMHeader 
           name={name} 
           avatarUrl={avatarUrl} 
-          isOnline={isOnline} 
-          lastSeen={lastSeen} 
         />
         <Box sx={{ 
           flex: 1, 

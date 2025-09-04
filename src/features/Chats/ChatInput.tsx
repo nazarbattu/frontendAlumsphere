@@ -8,6 +8,18 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import SendIcon from '@mui/icons-material/Send';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
+import FormatBoldIcon from '@mui/icons-material/FormatBold';
+import FormatItalicIcon from '@mui/icons-material/FormatItalic';
+import FormatUnderlinedIcon from '@mui/icons-material/FormatUnderlined';
+import FormatStrikethroughIcon from '@mui/icons-material/FormatStrikethrough';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
+import FormatColorFillIcon from '@mui/icons-material/FormatColorFill';
+import FormatSizeIcon from '@mui/icons-material/FormatSize';
+import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
+import LinkIcon from '@mui/icons-material/Link';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useChat } from '@/contexts/ChatContext';
 
 const ChatInput: React.FC = () => {
@@ -18,6 +30,7 @@ const ChatInput: React.FC = () => {
   const [isFocused, setIsFocused] = React.useState(false);
   const [attachedFiles, setAttachedFiles] = React.useState<File[]>([]);
   const [emojiAnchorEl, setEmojiAnchorEl] = React.useState<HTMLElement | null>(null);
+  const [showFormattingToolbar, setShowFormattingToolbar] = React.useState(false);
   
   // Use ref to prevent duplicate sends during React StrictMode
   const sendingRef = React.useRef(false);
@@ -115,7 +128,6 @@ const ChatInput: React.FC = () => {
       const newFiles = Array.from(files);
       setAttachedFiles(prev => [...prev, ...newFiles]);
     }
-    // Reset the input value so the same file can be selected again
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -123,6 +135,10 @@ const ChatInput: React.FC = () => {
 
   const removeFile = (index: number) => {
     setAttachedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const toggleFormattingToolbar = () => {
+    setShowFormattingToolbar(!showFormattingToolbar);
   };
 
   const canSend = (messageText.trim().length > 0 || attachedFiles.length > 0) && !isSending;
@@ -307,16 +323,312 @@ const ChatInput: React.FC = () => {
         </Fade>
       )}
       
+      {/* Formatting Toolbar */}
+      {showFormattingToolbar && (
+        <Fade in={showFormattingToolbar} timeout={200}>
+          <Box sx={{
+            bgcolor: '#f5f5f5',
+            borderTop: '1px solid #e0e0e0',
+            p: 1,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            flexWrap: 'wrap',
+            borderRadius: '6px 6px 0 0'
+          }}>
+            {/* Text Formatting */}
+            <Tooltip title="Bold" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `**${selectedText}**` + messageText.substring(end);
+                    setMessageText(newText);
+                    // Restore focus and selection
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 2, end + 2);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatBoldIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Italic" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `*${selectedText}*` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 1, end + 1);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatItalicIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Underline" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `__${selectedText}__` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 2, end + 2);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatUnderlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Strikethrough" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `~~${selectedText}~~` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 2, end + 2);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatStrikethroughIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            {/* Lists */}
+            <Tooltip title="Bullet List" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const newText = messageText.substring(0, start) + `• ` + messageText.substring(start);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 2, start + 2);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatListBulletedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Numbered List" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const newText = messageText.substring(0, start) + `1. ` + messageText.substring(start);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 3, start + 3);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatListNumberedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            {/* Advanced Formatting */}
+            <Tooltip title="Text Color" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `[color=red]${selectedText}[/color]` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 12, end + 12);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatColorFillIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Font Size" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `[size=large]${selectedText}[/size]` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 13, end + 13);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FormatSizeIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Insert Link" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => {
+                  const textarea = document.querySelector('textarea');
+                  if (textarea) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const selectedText = messageText.substring(start, end);
+                    const newText = messageText.substring(0, start) + `[url=https://example.com]${selectedText}[/url]` + messageText.substring(end);
+                    setMessageText(newText);
+                    setTimeout(() => {
+                      textarea.focus();
+                      textarea.setSelectionRange(start + 25, end + 25);
+                    }, 0);
+                  }
+                }}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <LinkIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
+            {/* Clear/Delete */}
+            <Tooltip title="Clear Message" placement="top">
+              <IconButton 
+                size="small" 
+                onClick={() => setMessageText('')}
+                sx={{ 
+                  color: '#666', 
+                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  borderRadius: '4px',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
+                  transition: 'all 0.2s ease',
+                  ml: 'auto'
+                }}
+              >
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </Fade>
+      )}
+      
       {/* Enhanced Chat Input */}
       <Box sx={{
-        borderTop: '1px solid #e0e0e0',
+        borderTop: showFormattingToolbar ? 'none' : '1px solid #e0e0e0',
         bgcolor: '#fafafa',
-        borderRadius: 0,
+        borderRadius: showFormattingToolbar ? '0 0 6px 6px' : '6px',
         transition: 'all 0.3s ease',
-        boxShadow: isFocused ? '0 4px 20px rgba(76, 6, 76, 0.15)' : '0 2px 8px rgba(0, 0, 0, 0.05)',
-        transform: isFocused ? 'translateY(-2px)' : 'translateY(0)',
+        boxShadow: isFocused ? '0 4px 16px rgba(76, 6, 76, 0.1)' : '0 2px 8px rgba(0, 0, 0, 0.05)',
+        transform: isFocused ? 'translateY(-1px)' : 'translateY(0)',
         width: '100%',
-        p: 1.5, // Reduced padding to make it shorter in height
+        p: 1.5,
+        border: isFocused ? '1px solid #4c064c' : '1px solid #e0e0e0'
       }}>
         <Box sx={{
           display: 'flex',
@@ -327,7 +639,7 @@ const ChatInput: React.FC = () => {
           {/* Main Input Field */}
           <TextField
             multiline
-            maxRows={2} // Reduced from 4 to 2 rows
+            maxRows={2}
             value={messageText}
             onChange={(e) => setMessageText(e.target.value)}
             onKeyPress={handleKeyPress}
@@ -335,32 +647,33 @@ const ChatInput: React.FC = () => {
             onBlur={() => setIsFocused(false)}
             placeholder="Type your message..."
             variant="outlined"
-            size="small" // Changed from medium to small
+            size="small"
             fullWidth
             disabled={isSending}
             sx={{
               '& .MuiOutlinedInput-root': {
-                borderRadius: 2, // Reduced border radius
+                borderRadius: '4px',
                 bgcolor: '#fff',
                 transition: 'all 0.3s ease',
-                minHeight: '40px', // Set minimum height
+                minHeight: '40px',
                 '& fieldset': {
-                  borderColor: isFocused ? '#4c064c' : '#ddd',
-                  borderWidth: isFocused ? '2px' : '1px',
+                  borderColor: 'transparent',
+                  borderWidth: '0px',
                   transition: 'all 0.3s ease'
                 },
                 '&:hover fieldset': {
-                  borderColor: '#4c064c',
-                  borderWidth: '2px'
+                  borderColor: 'transparent',
+                  borderWidth: '0px'
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
-                  borderWidth: '2px'
+                  borderColor: 'transparent',
+                  borderWidth: '0px'
                 },
                 '& .MuiInputBase-input': {
-                  fontSize: '0.9rem', // Slightly smaller font
+                  fontSize: '0.9rem',
                   lineHeight: 1.4,
-                  padding: '8px 12px' // Reduced padding
+                  padding: '8px 12px',
+                  color: '#333'
                 }
               },
               '& .MuiInputLabel-root': {
@@ -377,10 +690,33 @@ const ChatInput: React.FC = () => {
             flexShrink: 0,
             alignItems: 'flex-end'
           }}>
+            {/* Formatting Toggle */}
+            <Tooltip title="Formatting options" placement="top">
+              <IconButton
+                size="small"
+                onClick={toggleFormattingToolbar}
+                sx={{
+                  color: showFormattingToolbar ? '#4c064c' : '#666',
+                  bgcolor: showFormattingToolbar ? 'rgba(76, 6, 76, 0.1)' : 'rgba(0, 0, 0, 0.04)',
+                  '&:hover': { 
+                    color: '#4c064c',
+                    bgcolor: 'rgba(76, 6, 76, 0.15)',
+                    transform: 'scale(1.05)'
+                  },
+                  transition: 'all 0.2s ease',
+                  width: 32,
+                  height: 32,
+                  borderRadius: '6px'
+                }}
+              >
+                <FormatSizeIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            
             {/* File Attachment */}
             <Tooltip title="Attach file" placement="top">
               <IconButton
-                size="small" // Changed from medium to small
+                size="small"
                 disabled={isSending}
                 onClick={handleFileAttach}
                 sx={{
@@ -389,11 +725,12 @@ const ChatInput: React.FC = () => {
                   '&:hover': { 
                     color: '#4c064c',
                     bgcolor: 'rgba(76, 6, 76, 0.1)',
-                    transform: 'scale(1.1)'
+                    transform: 'scale(1.05)'
                   },
                   transition: 'all 0.2s ease',
-                  width: 32, // Reduced from 40 to 32
-                  height: 32 // Reduced from 40 to 32
+                  width: 32,
+                  height: 32,
+                  borderRadius: '6px'
                 }}
               >
                 <AttachFileIcon fontSize="small" />
@@ -403,7 +740,7 @@ const ChatInput: React.FC = () => {
             {/* Emoji Picker */}
             <Tooltip title="Add emoji" placement="top">
               <IconButton
-                size="small" // Changed from medium to small
+                size="small"
                 onClick={handleEmojiClick}
                 disabled={isSending}
                 sx={{
@@ -412,32 +749,42 @@ const ChatInput: React.FC = () => {
                   '&:hover': { 
                     color: '#4c064c',
                     bgcolor: 'rgba(76, 6, 76, 0.1)',
-                    transform: 'scale(1.1)'
+                    transform: 'scale(1.05)'
                   },
                   transition: 'all 0.2s ease',
-                  width: 32, // Reduced from 40 to 32
-                  height: 32 // Reduced from 40 to 32
+                  width: 32,
+                  height: 32,
+                  borderRadius: '6px'
                 }}
               >
                 <EmojiEmotionsIcon fontSize="small" />
               </IconButton>
             </Tooltip>
             
+            {/* Vertical Separator */}
+            <Box sx={{
+              width: '1px',
+              height: 24,
+              bgcolor: '#e0e0e0',
+              mx: 0.5
+            }} />
+            
             {/* Send Button */}
             <Tooltip title={canSend ? "Send message" : "Type a message or attach files to send"} placement="top">
               <IconButton
-                size="small" // Changed from medium to small
+                size="small"
                 onClick={handleSendClick}
                 disabled={!canSend}
                 sx={{
                   color: canSend ? '#fff' : '#ccc',
                   bgcolor: canSend ? '#4c064c' : 'rgba(0, 0, 0, 0.04)',
-                  width: 32, // Reduced from 40 to 32
-                  height: 32, // Reduced from 40 to 32
+                  width: 32,
+                  height: 32,
+                  borderRadius: '6px',
                   '&:hover': { 
                     bgcolor: canSend ? '#3a054a' : 'rgba(0, 0, 0, 0.04)',
                     transform: canSend ? 'scale(1.05)' : 'scale(1)',
-                    boxShadow: canSend ? '0 4px 12px rgba(76, 6, 76, 0.3)' : 'none'
+                    boxShadow: canSend ? '0 4px 16px rgba(76, 6, 76, 0.3)' : 'none'
                   },
                   '&:disabled': {
                     cursor: 'not-allowed',
@@ -460,13 +807,20 @@ const ChatInput: React.FC = () => {
               display: 'flex', 
               justifyContent: 'flex-end', 
               alignItems: 'center',
-              mt: 0.5, // Reduced margin
-              px: 1
+              mt: 1,
+              px: 1.5
             }}>
               <Typography 
                 variant="caption" 
-                color={messageText.length > 500 ? 'error' : 'text.secondary'}
-                sx={{ fontWeight: 500 }}
+                color={messageText.length > 800 ? 'error' : messageText.length > 500 ? 'warning.main' : 'text.secondary'}
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: '0.75rem',
+                  bgcolor: messageText.length > 800 ? 'rgba(244, 67, 54, 0.1)' : messageText.length > 500 ? 'rgba(255, 152, 0, 0.1)' : 'transparent',
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: '4px'
+                }}
               >
                 {messageText.length}/1000
               </Typography>
