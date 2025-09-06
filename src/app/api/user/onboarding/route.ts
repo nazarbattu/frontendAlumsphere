@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-const BACKEND_API_URL = process.env.BACKEND_API_URL || 'http://localhost:4000/api';
+import { getBackendUrl, API_CONFIG } from '@/config/api';
 
 export async function PUT(request: NextRequest) {
   try {
@@ -31,7 +30,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${BACKEND_API_URL}/user/onboarding`, {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.USER.ONBOARDING), {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',

@@ -33,9 +33,10 @@ This project has been integrated with the authentication APIs as specified. The 
 Add these to your `.env.local` file:
 
 ```env
-# Backend API URL
-BACKEND_API_URL=http://localhost:4000/api
-NEXT_PUBLIC_API_URL=http://localhost:4000/api
+# Backend API URL (for server-side API routes)
+BACKEND_API_URL=http://localhost:8080
+# Frontend API URL (for client-side requests)
+NEXT_PUBLIC_API_URL=http://localhost:3000
 ```
 
 ## Authentication Flow

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-const BACKEND_API_URL = process.env.BACKEND_API_URL || 'http://localhost:4000/api';
+import { getBackendUrl, API_CONFIG } from '@/config/api';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +13,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${BACKEND_API_URL}/auth/login-otp`, {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN_OTP), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
