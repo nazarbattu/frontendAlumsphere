@@ -15,6 +15,8 @@ export const API_CONFIG = {
       STUDENT_LOGIN: '/auth/student-login',
       LOGOUT: '/auth/logout',
       USER_INFO: '/auth/user-info',
+      CURRENT_USER_DATA: '/auth/current-user-data',
+      EDIT_USER_DATA: '/auth/edit-user-data',
       COMPLETE_ONBOARDING: '/auth/complete-onboarding',
     },
   },

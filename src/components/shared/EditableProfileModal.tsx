@@ -32,6 +32,7 @@ import LoadingOverlay from '../UI/LoadingOverlay';
 import ErrorOverlay from '../UI/ErrorOverlay';
 import { getAuthToken } from '@/services/auth';
 import { useToast } from '@/components/UI/Toast';
+import { getBackendUrl, API_CONFIG } from '@/config/api';
 
 interface Post {
   id: string;
@@ -65,6 +66,7 @@ interface JobPosting {
 }
 
 interface ExperienceItem {
+  id?: number;
   company: string;
   position: string;
   from: string;
@@ -72,6 +74,7 @@ interface ExperienceItem {
 }
 
 interface EducationItem {
+  id?: number;
   college: string;
   degree: string;
   specialization: string;
@@ -271,7 +274,57 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
   const [error, setError] = useState<string | null>(null);
   const [apiUserData, setApiUserData] = useState<any>(null);
   
-  // Map API response to local state format
+  // Map new API response to local state format
+  const mapNewApiResponseToUserProfile = (apiData: any): UserProfile => {
+    if (!apiData) return initialUser;
+    
+    // Helper function to convert ISO date to year
+    const getYearFromDate = (dateString: string | null): string => {
+      if (!dateString) return 'N/A';
+      try {
+        return new Date(dateString).getFullYear().toString();
+      } catch {
+        return 'N/A';
+      }
+    };
+    
+    // Map professional experience
+    const mappedExperience = apiData.professionalExperience?.map((job: any) => ({
+      id: job.id,
+      company: job.company || 'Company not specified',
+      position: job.position || 'Position not specified',
+      from: getYearFromDate(job.startDate),
+      to: job.endDate ? getYearFromDate(job.endDate) : 'Present'
+    })) || [];
+    
+    // Map education
+    const mappedEducation = apiData.education?.map((edu: any) => ({
+      id: edu.id,
+      college: edu.institution || 'Institution not specified',
+      degree: edu.course || 'Degree not specified',
+      specialization: edu.fieldOfStudy || 'Field not specified',
+      from: getYearFromDate(edu.startDate),
+      to: getYearFromDate(edu.endDate)
+    })) || [];
+    
+    return {
+      name: `${apiData.firstName || ''} ${apiData.middleName || ''} ${apiData.lastName || ''}`.trim() || 'User',
+      avatar: apiData.photoUrl || '/default-avatar.png',
+      headline: apiData.headline || (mappedExperience.length > 0 ? generateHeadline(mappedExperience) : 'No headline available'),
+      location: apiData.location ? `${apiData.location.city}, ${apiData.location.state}, ${apiData.location.country}` : 'Location not specified',
+      experience: mappedExperience,
+      education: mappedEducation,
+      social: {
+        linkedin: apiData.socialMediaLinks?.LinkedIn || '',
+        twitter: apiData.socialMediaLinks?.x || '',
+        email: apiData.socialMediaLinks?.email || '',
+      },
+      posts: initialUser.posts, // Keep mock data for posts tab
+      jobPostings: initialUser.jobPostings // Keep mock data for job postings tab
+    };
+  };
+
+  // Map old API response to local state format (keeping for backward compatibility)
   const mapApiResponseToUserProfile = (apiData: any): UserProfile => {
     if (!apiData) return initialUser;
     
@@ -391,6 +444,37 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
     email: '',
   });
 
+  // Track if modifications have been made
+  const [hasModifications, setHasModifications] = useState(false);
+
+  // Check if modifications have been made
+  const checkForModifications = () => {
+    const currentProfile = userProfile;
+    const currentDrafts = drafts;
+    
+    // Check if any field has been modified
+    const locationChanged = currentProfile.location !== currentDrafts.location;
+    const linkedinChanged = currentProfile.social.linkedin !== currentDrafts.linkedin;
+    const twitterChanged = currentProfile.social.twitter !== currentDrafts.twitter;
+    const emailChanged = currentProfile.social.email !== currentDrafts.email;
+    
+    // Check experience changes
+    const experienceChanged = JSON.stringify(currentProfile.experience) !== JSON.stringify(currentDrafts.experience);
+    
+    // Check education changes
+    const educationChanged = JSON.stringify(currentProfile.education) !== JSON.stringify(currentDrafts.education);
+    
+    const hasChanges = locationChanged || linkedinChanged || twitterChanged || emailChanged || experienceChanged || educationChanged;
+    setHasModifications(hasChanges);
+  };
+
+  // Update modifications check whenever drafts change
+  useEffect(() => {
+    if (isEditing) {
+      checkForModifications();
+    }
+  }, [drafts, userProfile, isEditing]);
+
   // Fetch user data when modal opens
   const fetchUserData = async () => {
     if (!open) return;
@@ -405,7 +489,8 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
         return;
       }
       
-      const response = await fetch('/api/user/me', {
+      // Call the new endpoint directly
+      const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.CURRENT_USER_DATA), {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -424,13 +509,15 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
       
       const result = await response.json();
       
-      if (result.statusCode === '10001') {
+      // Check for logout codes: 3001, 2001, or 2000
+      if (result.code === 3001 || result.code === 2001 || result.code === 2000) {
+        // Logout immediately
         window.location.href = '/login';
         return;
       }
       
-      if (result.statusCode === '10000' && result.data?.user) {
-        const mappedUserProfile = mapApiResponseToUserProfile(result.data.user);
+      if (result.success && result.code === 1000) {
+        const mappedUserProfile = mapNewApiResponseToUserProfile(result);
         setUserProfile(mappedUserProfile);
         
         // Update all related states
@@ -497,6 +584,7 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
 
   const handleEdit = () => {
     setIsEditing(true);
+    setHasModifications(false);
     // Reset drafts to current user data
     setDrafts({
       headline: userProfile.headline,
@@ -509,28 +597,131 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
     });
   };
 
-  const handleSave = () => {
-    // Generate headline from updated experience
-    const updatedHeadline = generateHeadline(drafts.experience);
+  const handleSave = async () => {
+    if (!hasModifications) return;
     
-    // Save all changes
-    setUserProfile({
-      ...userProfile,
-      headline: updatedHeadline,
-      location: drafts.location,
-      experience: drafts.experience,
-      education: drafts.education,
-      social: {
-        linkedin: drafts.linkedin,
-        twitter: drafts.twitter,
-        email: drafts.email,
-      },
-    });
-    setIsEditing(false);
+    setIsLoading(true);
+    
+    try {
+      const authToken = getAuthToken();
+      if (!authToken) {
+        window.location.href = '/login';
+        return;
+      }
+
+      // Parse location string into city, state, country
+      const locationParts = drafts.location.split(',').map(part => part.trim());
+      const location = locationParts.length >= 3 ? {
+        city: locationParts[0],
+        state: locationParts[1],
+        country: locationParts[2]
+      } : null;
+
+      // Prepare education data
+      const educationData = drafts.education.map(edu => ({
+        id: edu.id || null,
+        institution: edu.college,
+        course: edu.degree,
+        fieldOfStudy: edu.specialization,
+        startYear: parseInt(edu.from) || null,
+        endYear: parseInt(edu.to) || null
+      }));
+
+      // Prepare professional experience data
+      const experienceData = drafts.experience.map(exp => ({
+        id: exp.id || null,
+        company: exp.company,
+        position: exp.position,
+        startDate: exp.from ? `${exp.from}-01-01` : null,
+        endDate: exp.to && exp.to !== 'Present' ? `${exp.to}-12-31` : null
+      }));
+
+      // Prepare social media links
+      const socialMediaLinks = {
+        LinkedIn: drafts.linkedin,
+        Twitter: drafts.twitter,
+        email: drafts.email
+      };
+
+      // Build request body
+      const requestBody: any = {
+        socialMediaLinks
+      };
+
+      // Only include fields that have been modified
+      if (location) {
+        requestBody.location = location;
+      }
+
+      if (educationData.length > 0) {
+        requestBody.education = educationData;
+      }
+
+      if (experienceData.length > 0) {
+        requestBody.professionalExperience = experienceData;
+      }
+
+      const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.EDIT_USER_DATA), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Failed to save user data');
+      }
+
+      const result = await response.json();
+
+      // Check for logout codes: 3001, 2001, or 2000
+      if (result.code === 3001 || result.code === 2001 || result.code === 2000) {
+        window.location.href = '/login';
+        return;
+      }
+
+      if (result.success && result.code === 1000) {
+        // Generate headline from updated experience
+        const updatedHeadline = generateHeadline(drafts.experience);
+        
+        // Update local state
+        setUserProfile({
+          ...userProfile,
+          headline: updatedHeadline,
+          location: drafts.location,
+          experience: drafts.experience,
+          education: drafts.education,
+          social: {
+            linkedin: drafts.linkedin,
+            twitter: drafts.twitter,
+            email: drafts.email,
+          },
+        });
+        
+        setIsEditing(false);
+        setHasModifications(false);
+        showToast('Profile updated successfully!', 'success');
+      } else {
+        throw new Error(result.message || 'Failed to save user data');
+      }
+    } catch (error) {
+      console.error('Error saving user data:', error);
+      showToast('Failed to save profile data. Please try again.', 'error');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCancel = () => {
     setIsEditing(false);
+    setHasModifications(false);
     // Reset drafts to original user data
     setDrafts({
       headline: userProfile.headline,
@@ -1387,9 +1578,19 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
                       variant="contained" 
                       onClick={handleSave}
                       startIcon={<SaveIcon />}
-                      sx={{ bgcolor: '#8e24aa', '&:hover': { bgcolor: '#7b1fa2' } }}
+                      disabled={!hasModifications || isLoading}
+                      sx={{ 
+                        bgcolor: hasModifications ? '#8e24aa' : '#ccc', 
+                        '&:hover': { 
+                          bgcolor: hasModifications ? '#7b1fa2' : '#ccc' 
+                        },
+                        '&:disabled': {
+                          bgcolor: '#ccc',
+                          color: '#666'
+                        }
+                      }}
                     >
-                      Save
+                      {isLoading ? 'Saving...' : 'Save'}
                     </Button>
                   </>
                 ) : (
