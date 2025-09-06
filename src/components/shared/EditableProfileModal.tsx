@@ -19,7 +19,6 @@ import SchoolIcon from '@mui/icons-material/School';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
-import ShareIcon from '@mui/icons-material/Share';
 import WorkIcon from '@mui/icons-material/Work';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ToggleOnIcon from '@mui/icons-material/ToggleOn';
@@ -33,6 +32,8 @@ import ErrorOverlay from '../UI/ErrorOverlay';
 import { getAuthToken } from '@/services/auth';
 import { useToast } from '@/components/UI/Toast';
 import { getBackendUrl, API_CONFIG } from '@/config/api';
+import { getUserBlogs, toggleFeedLike } from '@/services/feeds';
+import { Blog } from '@/features/Blogs/BlogTypes';
 
 interface Post {
   id: string;
@@ -274,6 +275,11 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
   const [error, setError] = useState<string | null>(null);
   const [apiUserData, setApiUserData] = useState<any>(null);
   
+  // Blogs states
+  const [userBlogs, setUserBlogs] = useState<Blog[]>([]);
+  const [isLoadingBlogs, setIsLoadingBlogs] = useState(false);
+  const [blogsError, setBlogsError] = useState<string | null>(null);
+  
   // Map new API response to local state format
   const mapNewApiResponseToUserProfile = (apiData: any): UserProfile => {
     if (!apiData) return initialUser;
@@ -398,6 +404,15 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
   const [headline, setHeadline] = useState('');
   const [location, setLocation] = useState('');
   const [tab, setTab] = useState(0);
+  
+  // Handle tab change
+  const handleTabChange = (newTab: number) => {
+    setTab(newTab);
+    if (newTab === 1 && userBlogs.length === 0 && !isLoadingBlogs) {
+      // Fetch blogs when posts tab is clicked for the first time
+      fetchUserBlogs();
+    }
+  };
   
   // Social media states
   const [linkedin, setLinkedin] = useState('');
@@ -546,6 +561,60 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
       onClose();
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Map Blog to Post interface
+  const mapBlogToPost = (blog: Blog): Post => {
+    return {
+      id: blog.feedId.toString(),
+      content: blog.content,
+      channel: 'user-blog',
+      timestamp: formatBlogTimestamp(blog.dateTimePosted),
+      images: blog.media ? [blog.media] : [],
+      links: [],
+      likes: blog.heartCount,
+      comments: blog.commentCount,
+      shares: 0, // Not available in Blog interface
+      isLiked: blog.isLiked,
+      type: blog.media ? 'image' : 'text',
+      tags: [],
+      author: userProfile.name,
+      authorAvatar: userProfile.avatar
+    };
+  };
+
+  // Format blog timestamp to relative time
+  const formatBlogTimestamp = (dateTimePosted: string): string => {
+    const now = new Date();
+    const posted = new Date(dateTimePosted);
+    const diffTime = now.getTime() - posted.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 1) return '1d';
+    if (diffDays < 7) return `${diffDays}d`;
+    if (diffDays < 14) return '1w';
+    if (diffDays < 30) return `${Math.ceil(diffDays / 7)}w`;
+    return `${Math.ceil(diffDays / 30)}mo`;
+  };
+
+  // Fetch user blogs
+  const fetchUserBlogs = async () => {
+    if (!userContext?._id) return;
+    
+    setIsLoadingBlogs(true);
+    setBlogsError(null);
+    
+    try {
+      const userId = parseInt(userContext._id);
+      const response = await getUserBlogs({ userId, page: 0, size: 50 });
+      setUserBlogs(response.feeds);
+    } catch (error: any) {
+      console.error('Error fetching user blogs:', error);
+      setBlogsError(error.message || 'Failed to load blogs');
+      showToast('Failed to load blogs. Please try again.', 'error');
+    } finally {
+      setIsLoadingBlogs(false);
     }
   };
 
@@ -775,49 +844,47 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
   };
 
   // Post interaction handlers
-  const handleLikePost = (postId: string) => {
-    setLikedPosts(prev => {
-      const newLiked = new Set(prev);
-      if (newLiked.has(postId)) {
-        newLiked.delete(postId);
-      } else {
-        newLiked.add(postId);
+  const handleLikePost = async (postId: string) => {
+    try {
+      const blogId = parseInt(postId);
+      const response = await toggleFeedLike(blogId);
+      
+      if (response.statusCode === '200') {
+        // Update the blog in userBlogs state
+        setUserBlogs(prevBlogs => 
+          prevBlogs.map(blog => 
+            blog.feedId === blogId 
+              ? { 
+                  ...blog, 
+                  isLiked: response.data.isLiked, 
+                  heartCount: response.data.totalLikes 
+                }
+              : blog
+          )
+        );
+        
+        // Update likedPosts set for UI consistency
+        setLikedPosts(prev => {
+          const newLiked = new Set(prev);
+          if (response.data.isLiked) {
+            newLiked.add(postId);
+          } else {
+            newLiked.delete(postId);
+          }
+          return newLiked;
+        });
       }
-      return newLiked;
-    });
-
-    // Update the post likes count in user state
-    setUserProfile(prevUser => ({
-      ...prevUser,
-      posts: prevUser.posts?.map(post => {
-        if (post.id === postId) {
-          const wasLiked = likedPosts.has(postId) || post.isLiked;
-          const newLiked = !wasLiked;
-          return {
-            ...post,
-            likes: newLiked ? post.likes + 1 : post.likes - 1,
-            isLiked: newLiked
-          };
-        }
-        return post;
-      }) || []
-    }));
+    } catch (error: any) {
+      console.error('Error toggling like:', error);
+      showToast('Failed to update like. Please try again.', 'error');
+    }
   };
 
-  const handleSharePost = (postId: string) => {
-    // Copy the post link to clipboard
-    const postLink = `${window.location.origin}/post/${postId}`;
-    navigator.clipboard.writeText(postLink).then(() => {
-      // You could add a toast notification here
-      console.log('Post link copied to clipboard:', postLink);
-    }).catch(err => {
-      console.error('Failed to copy link:', err);
-    });
-  };
 
   const handleCommentPost = (postId: string) => {
-    const post = userProfile.posts?.find(p => p.id === postId);
-    if (post) {
+    const blog = userBlogs.find(b => b.feedId.toString() === postId);
+    if (blog) {
+      const post = mapBlogToPost(blog);
       // Get the current like state
       const currentLikeState = likedPosts.has(postId) || post.isLiked;
       
@@ -1295,26 +1362,6 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
               {post.comments}
             </Button>
             
-            <Button
-              startIcon={<ShareIcon />}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSharePost(post.id);
-              }}
-              size="small"
-              sx={{
-                color: '#666',
-                textTransform: 'none',
-                fontWeight: 500,
-                minWidth: 'auto',
-                px: 1,
-                '&:hover': {
-                  bgcolor: 'rgba(0,0,0,0.05)'
-                }
-              }}
-            >
-              {post.shares}
-            </Button>
           </Box>
         </Box>
       </Card>
@@ -1324,38 +1371,46 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       {/* Comment Modal */}
-      <CommentModal
-        open={commentModalOpen}
-        onClose={() => setCommentModalOpen(false)}
-        post={selectedPost}
-        onLikePost={(postId: string, isLiked: boolean) => {
-          // Update the post in the user state
-          setUserProfile(prevUser => ({
-            ...prevUser,
-            posts: prevUser.posts?.map(post => {
-              if (post.id === postId) {
-                return {
-                  ...post,
-                  likes: isLiked ? post.likes + 1 : post.likes - 1,
-                  isLiked: isLiked
-                };
-              }
-              return post;
-            }) || []
-          }));
-          
-          // Update the likedPosts set
-          setLikedPosts(prev => {
-            const newLiked = new Set(prev);
-            if (isLiked) {
-              newLiked.add(postId);
-            } else {
-              newLiked.delete(postId);
-            }
-            return newLiked;
-          });
-        }}
-      />
+       <CommentModal
+         open={commentModalOpen}
+         onClose={() => setCommentModalOpen(false)}
+         post={selectedPost}
+         onLikePost={async (postId: string, isLiked: boolean) => {
+           try {
+             const blogId = parseInt(postId);
+             const response = await toggleFeedLike(blogId);
+             
+             if (response.statusCode === '200') {
+               // Update the blog in userBlogs state
+               setUserBlogs(prevBlogs => 
+                 prevBlogs.map(blog => 
+                   blog.feedId === blogId 
+                     ? { 
+                         ...blog, 
+                         isLiked: response.data.isLiked, 
+                         heartCount: response.data.totalLikes 
+                       }
+                     : blog
+                 )
+               );
+               
+               // Update likedPosts set for UI consistency
+               setLikedPosts(prev => {
+                 const newLiked = new Set(prev);
+                 if (response.data.isLiked) {
+                   newLiked.add(postId);
+                 } else {
+                   newLiked.delete(postId);
+                 }
+                 return newLiked;
+               });
+             }
+           } catch (error: any) {
+             console.error('Error toggling like:', error);
+             showToast('Failed to update like. Please try again.', 'error');
+           }
+         }}
+       />
       
       {/* New Job Posting Modal */}
       <Dialog
@@ -1675,12 +1730,12 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
                       </Box>
                     </Box>
                   </Box>
-                  {/* Tabs directly below header, spanning both columns */}
-                  <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 0, mt: 3, px: 4 }}>
-                    <Tab label="About" sx={{ px: 6 }} />
-                    <Tab label="Posts" sx={{ px: 13 }} />
-                    <Tab label="Job Postings" sx={{ px: 10 }} />
-                  </Tabs>
+                   {/* Tabs directly below header, spanning both columns */}
+                   <Tabs value={tab} onChange={(_, v) => handleTabChange(v)} sx={{ mb: 0, mt: 3, px: 4 }}>
+                     <Tab label="About" sx={{ px: 6 }} />
+                     <Tab label="Posts" sx={{ px: 13 }} />
+                     <Tab label="Job Postings" sx={{ px: 10 }} />
+                   </Tabs>
                   {/* Dashed Divider below tabs */}
                   <Divider sx={{ borderStyle: 'dashed', borderColor: '#bbb', my: 0, mx: 4, mb: 2 }} />
                   {tab === 0 && (
@@ -1843,53 +1898,89 @@ export default function EditableProfileModal({ open, onClose }: { open: boolean;
                       )}
                     </Box>
                   )}
-                  {tab === 1 && (
-                    <Box sx={{ px: 4, py: 2, maxWidth: 700, width: '100%' }}>
-                      {/* Posts Header */}
-                      <Box sx={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        alignItems: 'center', 
-                        mb: 3,
-                        pb: 2,
-                        borderBottom: '1px solid #f0f0f0'
-                      }}>
-                        <Box>
-                          <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
-                            Recent Posts
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: '#666' }}>
-                            {userProfile.posts?.length || 0} posts • {userProfile.posts?.reduce((sum, post) => sum + post.likes, 0) || 0} total likes
-                          </Typography>
-                        </Box>
-                      </Box>
+                   {tab === 1 && (
+                     <Box sx={{ px: 4, py: 2, maxWidth: 700, width: '100%' }}>
+                       {/* Posts Header */}
+                       <Box sx={{ 
+                         display: 'flex', 
+                         justifyContent: 'space-between', 
+                         alignItems: 'center', 
+                         mb: 3,
+                         pb: 2,
+                         borderBottom: '1px solid #f0f0f0'
+                       }}>
+                         <Box>
+                           <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                             Recent Posts
+                           </Typography>
+                           <Typography variant="body2" sx={{ color: '#666' }}>
+                             {userBlogs.length} posts • {userBlogs.reduce((sum, blog) => sum + blog.heartCount, 0)} total likes
+                           </Typography>
+                         </Box>
+                       </Box>
 
-                      {/* Posts List */}
-                      {userProfile.posts && userProfile.posts.length > 0 ? (
-                        <Box sx={{ '& > *:last-child': { mb: 0 } }}>
-                      {userProfile.posts.map((post, index) => renderPost(post, index))}
-                        </Box>
-                      ) : (
-                        <Box sx={{ 
-                          textAlign: 'center', 
-                          py: 8,
-                          bgcolor: '#fafafa',
-                          borderRadius: 3,
-                          border: '2px dashed #e0e0e0'
-                        }}>
-                          <Typography variant="h6" sx={{ color: '#999', mb: 1, fontSize: '3rem' }}>
-                            📝
-                          </Typography>
-                          <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
-                            No posts yet
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: '#888' }}>
-                            Share your thoughts, achievements, and updates with the community
-                          </Typography>
-                        </Box>
-                      )}
-                    </Box>
-                  )}
+                       {/* Loading State */}
+                       {isLoadingBlogs && (
+                         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                           <CircularProgress />
+                         </Box>
+                       )}
+
+                       {/* Error State */}
+                       {blogsError && (
+                         <Box sx={{ 
+                           textAlign: 'center', 
+                           py: 4,
+                           bgcolor: '#ffebee',
+                           borderRadius: 2,
+                           border: '1px solid #ffcdd2'
+                         }}>
+                           <Typography variant="body2" sx={{ color: '#d32f2f', mb: 2 }}>
+                             {blogsError}
+                           </Typography>
+                           <Button 
+                             variant="outlined" 
+                             size="small"
+                             onClick={fetchUserBlogs}
+                             sx={{ color: '#d32f2f', borderColor: '#d32f2f' }}
+                           >
+                             Retry
+                           </Button>
+                         </Box>
+                       )}
+
+                       {/* Posts List */}
+                       {!isLoadingBlogs && !blogsError && userBlogs.length > 0 && (
+                         <Box sx={{ '& > *:last-child': { mb: 0 } }}>
+                           {userBlogs.map((blog, index) => {
+                             const post = mapBlogToPost(blog);
+                             return renderPost(post, index);
+                           })}
+                         </Box>
+                       )}
+
+                       {/* Empty State */}
+                       {!isLoadingBlogs && !blogsError && userBlogs.length === 0 && (
+                         <Box sx={{ 
+                           textAlign: 'center', 
+                           py: 8,
+                           bgcolor: '#fafafa',
+                           borderRadius: 3,
+                           border: '2px dashed #e0e0e0'
+                         }}>
+                           <Typography variant="h6" sx={{ color: '#999', mb: 1, fontSize: '3rem' }}>
+                             📝
+                           </Typography>
+                           <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+                             No posts yet
+                           </Typography>
+                           <Typography variant="body2" sx={{ color: '#888' }}>
+                             Share your thoughts, achievements, and updates with the community
+                           </Typography>
+                         </Box>
+                       )}
+                     </Box>
+                   )}
                   {tab === 2 && (
                     <Box sx={{ px: 4, py: 2, maxWidth: 700, width: '100%' }}>
                       {/* Job Postings Header */}

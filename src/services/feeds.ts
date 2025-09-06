@@ -8,6 +8,12 @@ export interface GetFeedsParams {
   size?: number;
 }
 
+export interface GetUserBlogsParams {
+  userId: number;
+  page?: number;
+  size?: number;
+}
+
 export interface GetFeedsResponse {
   feeds: Blog[];
 }
@@ -56,6 +62,48 @@ export async function getFeeds(params: GetFeedsParams = {}): Promise<GetFeedsRes
     }
   } catch (error) {
     console.error('Get feeds error:', error);
+    throw error;
+  }
+}
+
+export async function getUserBlogs(params: GetUserBlogsParams): Promise<GetFeedsResponse> {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const { userId, page = 0, size = 10 } = params;
+    const response = await fetch(`${API_BASE_URL}/blogs/feeds?userId=${userId}&page=${page}&size=${size}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        handleAuthError();
+        throw new Error('Authentication failed. Please login again.');
+      }
+      if (response.status === 404) {
+        throw new Error('User blogs not found.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: FeedApiResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return {
+        feeds: data.data.feeds
+      };
+    } else {
+      throw new Error(data.message || 'Failed to fetch user blogs');
+    }
+  } catch (error) {
+    console.error('Get user blogs error:', error);
     throw error;
   }
 }
