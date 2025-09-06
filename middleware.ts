@@ -5,17 +5,41 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
   // Allow public routes
-  const publicRoutes = ['/login', '/api/auth/login-otp', '/api/auth/login/student', '/api/auth/store-token']
+  const publicRoutes = [
+    '/login', 
+    '/alumadmin/login',
+    '/api/auth/login-otp', 
+    '/api/auth/login/student', 
+    '/api/auth/login/app',
+    '/api/auth/store-token'
+  ]
+  
   if (publicRoutes.some(route => pathname.startsWith(route))) {
     return NextResponse.next()
   }
   
-  // Check for auth token in cookies
-  const token = request.cookies.get('authToken')
+  // Handle admin routes
+  if (pathname.startsWith('/alumadmin/auth')) {
+    // Admin routes require admin authentication
+    // Note: Client-side check is handled in AdminAuthLayout
+    return NextResponse.next()
+  }
   
-  // If no token and trying to access protected route, redirect to login
-  if (!token && !pathname.startsWith('/api/')) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  // Handle student auth routes
+  if (pathname.startsWith('/auth')) {
+    // Student routes require student authentication
+    const token = request.cookies.get('authToken')
+    if (!token) {
+      return NextResponse.redirect(new URL('/login', request.url))
+    }
+  }
+  
+  // For other protected routes, check student auth
+  if (!pathname.startsWith('/api/') && !pathname.startsWith('/alumadmin/')) {
+    const token = request.cookies.get('authToken')
+    if (!token) {
+      return NextResponse.redirect(new URL('/login', request.url))
+    }
   }
   
   return NextResponse.next()

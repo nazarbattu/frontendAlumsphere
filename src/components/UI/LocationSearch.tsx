@@ -101,7 +101,6 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
       }
       
     } catch (error) {
-      console.warn('Location search API error:', error);
       // If API fails or returns no results, clear the list
       setLocations([]);
     } finally {

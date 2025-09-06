@@ -54,11 +54,5 @@ export async function getCurrentUser(): Promise<User | null> {
   return await validateToken(token)
 }
 
-// Client-side logout function
-export function logoutClient(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('authToken')
-    // Redirect to login page
-    window.location.href = '/login'
-  }
-} 
+// Note: Client-side authentication utilities have been moved to src/lib/clientAuth.ts
+// to avoid conflicts between server-side and client-side imports 

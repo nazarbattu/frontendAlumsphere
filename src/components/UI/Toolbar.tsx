@@ -9,6 +9,7 @@ import WorkIcon from '@mui/icons-material/Work';
 import PeopleIcon from '@mui/icons-material/People';
 import EventIcon from '@mui/icons-material/Event';
 import ArticleIcon from '@mui/icons-material/Article';
+import ChatIcon from '@mui/icons-material/Chat';
 import Link from 'next/link';
 
 interface ToolbarProps {
@@ -18,7 +19,7 @@ interface ToolbarProps {
 const menuItems = [
   { key: 'blogs', label: 'Blogs', icon: <ArticleIcon />, testId: 'blogs-button', href: '/blogs' },
   { key: 'chats', label: 'Chats & Spaces', icon: <GroupsIcon />, testId: 'chats-button', href: '/chats' },
-  { key: 'dms', label: 'DMs', icon: <CampaignIcon />, testId: 'dms-button', href: '/dms' },
+  { key: 'dms', label: 'DMs', icon: <ChatIcon />, testId: 'dms-button', href: '/dms' },
   { key: 'jobs', label: 'Jobs', icon: <WorkIcon />, testId: 'jobs-button', href: '/jobs' },
   { key: 'people', label: 'People', icon: <PeopleIcon />, testId: 'people-button', href: '/people' },
   { key: 'events', label: 'Events', icon: <EventIcon />, testId: 'events-button', href: '/events' },

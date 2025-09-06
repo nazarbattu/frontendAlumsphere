@@ -15,14 +15,15 @@ export interface LoginOtpResponse {
 
 export interface User {
   _id: string;
-  firstName: string;
+  firstName?: string;
   middleName?: string;
-  lastName: string;
+  lastName?: string;
   email: string;
   profile: {
     firstName: string;
     middleName?: string;
     lastName: string;
+    photoUrl?: string;
     collegeEducation: {
       institution: string;
       course: string;
@@ -51,7 +52,12 @@ export interface User {
       description: string;
     }>;
   };
-  roles: string[];
+  roles: Array<{
+    _id: string;
+    name: string;
+    code: string;
+    description: string;
+  }>;
   collegeEducation: {
     institution: string;
     course: string;

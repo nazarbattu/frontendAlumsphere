@@ -3,8 +3,8 @@ const nextConfig = {
   // Enable SWC minification for better performance
   swcMinify: true,
   
-  // Enable React strict mode for better development experience
-  reactStrictMode: true,
+  // Temporarily disable React strict mode to prevent duplicate message sends
+  reactStrictMode: false,
   
   // Optimize images with better configuration
   images: {
@@ -115,12 +115,20 @@ const nextConfig = {
         destination: '/auth/chats',
       },
       {
+        source: '/dms',
+        destination: '/auth/dms',
+      },
+      {
         source: '/people',
         destination: '/auth/people',
       },
       {
         source: '/settings',
         destination: '/auth/settings',
+      },
+      {
+        source: '/events',
+        destination: '/auth/events',
       },
     ]
   },
