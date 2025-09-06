@@ -14,9 +14,9 @@ import BlogActions from './BlogActions';
 
 interface BlogCardProps {
   blog: Blog;
-  onLike: (blogId: string, isLiked: boolean) => void;
-  onComment: (blogId: string) => void;
-  onShare?: (blogId: string) => void;
+  onLike: (blogId: number, isLiked: boolean) => void;
+  onComment: (blogId: number) => void;
+  onShare?: (blogId: number) => void;
   onClick?: (blog: Blog) => void;
   likingBlogs?: Set<string>;
 }

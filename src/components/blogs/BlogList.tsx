@@ -22,9 +22,9 @@ import BlogCard from './BlogCard';
 
 interface BlogListProps {
   blogs: Blog[];
-  onLike: (blogId: string, isLiked: boolean) => void;
-  onComment: (blogId: string) => void;
-  onShare?: (blogId: string) => void;
+  onLike: (blogId: number, isLiked: boolean) => void;
+  onComment: (blogId: number) => void;
+  onShare?: (blogId: number) => void;
   onBlogClick?: (blog: Blog) => void;
   onCreateBlog?: () => void;
   isLoading?: boolean;
