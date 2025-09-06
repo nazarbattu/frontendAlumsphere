@@ -11,12 +11,11 @@ export const API_CONFIG = {
   // API endpoints
   ENDPOINTS: {
     AUTH: {
-      LOGIN_OTP: '/auth/login-otp',
-      LOGIN_STUDENT: '/auth/login/student',
-    },
-    USER: {
-      ME: '/user/me',
-      ONBOARDING: '/user/onboarding',
+      SEND_OTP: '/auth/send-otp',
+      STUDENT_LOGIN: '/auth/student-login',
+      LOGOUT: '/auth/logout',
+      USER_INFO: '/auth/user-info',
+      COMPLETE_ONBOARDING: '/auth/complete-onboarding',
     },
   },
 } as const;

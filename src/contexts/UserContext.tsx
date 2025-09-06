@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from '@/services/auth';
+import { NewUser } from '@/lib/auth';
 
 // Essential user data interface
 export interface EssentialUserData {
@@ -10,13 +10,14 @@ export interface EssentialUserData {
   userName: string; // firstName + lastName
   roles: Array<{ _id: string; code: string }>;
   _id: string;
+  onboardingCompleted: boolean;
 }
 
 interface UserContextType {
   user: EssentialUserData | null;
   isLoading: boolean;
   error: string | null;
-  updateUserData: (userData: User) => void;
+  updateUserData: (userData: NewUser) => void;
   clearUserData: () => void;
   refreshUserData: () => Promise<void>;
   setTestUserData: () => void; // Temporary for testing
@@ -47,14 +48,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
     loadUserFromStorage();
   }, []);
 
-  // Convert full User object to EssentialUserData
-  const convertToEssentialData = (userData: User): EssentialUserData => {
+  // Convert NewUser object to EssentialUserData
+  const convertToEssentialData = (userData: NewUser): EssentialUserData => {
     return {
-      photoUrl: userData.profile?.photoUrl,
+      photoUrl: undefined, // Not provided in new API
       email: userData.email,
-      userName: `${userData.profile?.firstName || ''} ${userData.profile?.lastName || ''}`.trim(),
-      roles: userData.roles || [],
-      _id: userData._id,
+      userName: `${userData.firstName} ${userData.lastName}`.trim(),
+      roles: [{ _id: '1', code: userData.role }], // Convert role string to roles array
+      _id: userData.userId.toString(),
+      onboardingCompleted: userData.onboardingCompleted,
     };
   };
 
@@ -76,7 +78,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateUserData = (userData: User) => {
+  const updateUserData = (userData: NewUser) => {
     const essentialData = convertToEssentialData(userData);
     setUser(essentialData);
     storeUserData(essentialData);
@@ -96,7 +98,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
       email: 'ryan.taylor@example.com',
       userName: 'Ryan Taylor',
       roles: [{ _id: '1', code: 'USER' }],
-      _id: 'test-user-id'
+      _id: 'test-user-id',
+      onboardingCompleted: true
     };
     setUser(testUser);
     storeUserData(testUser);
@@ -123,8 +126,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
       const data = await response.json();
 
-      if (data.statusCode === '10000' && data.data?.user) {
-        updateUserData(data.data.user);
+      if (data.success) {
+        // The user data is directly in the response, not nested under data
+        const userData = {
+          userId: data.userId,
+          email: data.email,
+          role: data.role,
+          firstName: data.firstName,
+          middleName: data.middleName,
+          lastName: data.lastName,
+          onboardingCompleted: data.onboardingCompleted
+        };
+        updateUserData(userData);
       } else {
         throw new Error(data.message || 'Failed to fetch user data');
       }

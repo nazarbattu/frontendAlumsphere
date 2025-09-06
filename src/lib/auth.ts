@@ -1,5 +1,30 @@
 import { cookies } from 'next/headers'
-import { User, ApiResponse } from '@/services/auth'
+
+// New API Response Types
+export interface NewApiResponse<T = any> {
+  success: boolean;
+  message: string;
+  code: number;
+  data?: T;
+  // User data fields directly in response
+  userId?: number;
+  email?: string;
+  role?: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  onboardingCompleted?: boolean;
+}
+
+export interface NewUser {
+  userId: number;
+  email: string;
+  role: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  onboardingCompleted: boolean;
+}
 
 export async function getTokenFromCookies(): Promise<string | null> {
   const cookieStore = await cookies()
@@ -21,7 +46,7 @@ export async function clearAuthCookies(): Promise<void> {
   cookieStore.delete('authToken')
 }
 
-export async function validateToken(token: string): Promise<User | null> {
+export async function validateToken(token: string): Promise<NewUser | null> {
   try {
     // Use Next.js API route as proxy
     const response = await fetch(`${'http://localhost:3000'}/api/user/me`, {
@@ -32,10 +57,20 @@ export async function validateToken(token: string): Promise<User | null> {
       },
     })
 
-    const data: ApiResponse = await response.json()
+    const data: NewApiResponse<NewUser> = await response.json()
 
-    if (data.statusCode === '10000' && data.data?.user) {
-      return data.data.user
+    if (data.success) {
+      // The user data is directly in the response, not nested under data
+      const userData = {
+        userId: data.userId,
+        email: data.email,
+        role: data.role,
+        firstName: data.firstName,
+        middleName: data.middleName,
+        lastName: data.lastName,
+        onboardingCompleted: data.onboardingCompleted
+      }
+      return userData
     }
 
     return null
@@ -45,7 +80,7 @@ export async function validateToken(token: string): Promise<User | null> {
   }
 }
 
-export async function getCurrentUser(): Promise<User | null> {
+export async function getCurrentUser(): Promise<NewUser | null> {
   const token = await getTokenFromCookies()
   if (!token) {
     return null

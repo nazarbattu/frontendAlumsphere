@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.USER.ME), {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.USER_INFO), {
       method: 'GET',
       headers: {
         'Authorization': authHeader,

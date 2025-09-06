@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN_OTP), {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.SEND_OTP), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

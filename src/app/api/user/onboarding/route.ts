@@ -1,42 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBackendUrl, API_CONFIG } from '@/config/api';
 
-export async function PUT(request: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { firstName, middleName, lastName, professional, mobileNumber, location } = body;
+    const { phoneCountryCode, phoneDigits, professionalExperience, userLocation } = body;
 
-    // Validate required personal information
-    if (!firstName || !lastName) {
+    // Validate required fields
+    if (!phoneCountryCode || !phoneDigits) {
       return NextResponse.json(
         { 
-          statusCode: '10001', 
-          message: 'First name and last name are required', 
-          timestamp: new Date().toISOString() 
+          success: false, 
+          message: 'Phone country code and phone digits are required',
+          code: 1001
         },
         { status: 400 }
       );
     }
 
-    // Validate that at least one of professional or mobileNumber is provided
-    if (!professional && !mobileNumber) {
+    if (!professionalExperience || !userLocation) {
       return NextResponse.json(
         { 
-          statusCode: '10001', 
-          message: 'Value must contain at least one of [professional, mobileNumber]', 
-          timestamp: new Date().toISOString() 
+          success: false, 
+          message: 'Professional experience and user location are required',
+          code: 1001
         },
         { status: 400 }
       );
     }
 
-    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.USER.ONBOARDING), {
-      method: 'PUT',
+    const authHeader = request.headers.get('Authorization');
+    if (!authHeader) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          message: 'Authorization header is required',
+          code: 1001
+        },
+        { status: 401 }
+      );
+    }
+
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.COMPLETE_ONBOARDING), {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': request.headers.get('Authorization') || '',
+        'Authorization': authHeader,
       },
-      body: JSON.stringify({ firstName, middleName, lastName, professional, mobileNumber, location }),
+      body: JSON.stringify({ phoneCountryCode, phoneDigits, professionalExperience, userLocation }),
     });
 
     const data = await response.json();
@@ -46,9 +57,9 @@ export async function PUT(request: NextRequest) {
     console.error('User onboarding error:', error);
     return NextResponse.json(
       { 
-        statusCode: '10001', 
-        message: 'Internal server error', 
-        timestamp: new Date().toISOString() 
+        success: false, 
+        message: 'Internal server error',
+        code: 1001
       },
       { status: 500 }
     );

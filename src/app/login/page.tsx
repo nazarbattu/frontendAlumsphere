@@ -6,8 +6,8 @@ export default async function Login() {
   // Check authentication server-side
   const user = await getCurrentUser()
   
-  // If user is already authenticated, redirect to blogs
-  if (user) {
+  // If user is already authenticated and onboarding is completed, redirect to blogs
+  if (user && user.onboardingCompleted) {
     redirect('/blogs')
   }
 

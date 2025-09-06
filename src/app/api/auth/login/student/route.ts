@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN_STUDENT), {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.STUDENT_LOGIN), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

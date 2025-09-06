@@ -240,7 +240,7 @@ export default function LoginForm() {
       // Send OTP to email
       const response = await sendLoginOtp(email);
       
-      if (response.statusCode === '10000') {
+      if (response.success) {
         setSuccess('OTP sent successfully! Check your email for the verification code.');
         setActiveStep(1);
         // Clear success message after 3 seconds
@@ -264,14 +264,14 @@ export default function LoginForm() {
       // Verify OTP
       const response = await verifyLoginOtp(email, parseInt(otp));
       
-      if (response.statusCode === '10000' && response.data) {
-        const { user, tokens } = response.data;
+      if (response.success && response.user) {
+        const { user, accessToken } = response;
         
-        // Store tokens temporarily in component state for later use
-        setAuthTokens(tokens);
+        // Store token temporarily in component state for later use
+        setAuthTokens({ accessToken, refreshToken: '' });
         
         // Check onboarding status AFTER OTP verification
-        if (user.onboarding === false) {
+        if (user.onboardingCompleted === false) {
           // User needs onboarding (onboarding not completed) - update stepper and proceed to onboarding
           setUserData(user);
           setNeedsOnboarding(true); // This will update the stepper to show 3 steps
@@ -284,13 +284,13 @@ export default function LoginForm() {
               firstName: user.firstName || '',
               middleName: user.middleName || '',
               lastName: user.lastName || '',
-              countryCode: '+91', // Default country code
-              mobileNumber: '', // No mobile number in API response
+              countryCode: user.phoneCountryCode || '+91',
+              mobileNumber: user.phoneDigits || '',
               
-              // Academic Information - from collegeEducation object
-              courseDegree: user.collegeEducation?.course || '',
-              stream: user.collegeEducation?.fieldOfStudy || '',
-              endYear: user.collegeEducation?.endYear?.toString() || '',
+              // Academic Information - from user object
+              courseDegree: user.course || '',
+              stream: user.fieldOfStudy || '',
+              endYear: user.endYear?.toString() || '',
             };
             
             return updatedData;
@@ -299,23 +299,28 @@ export default function LoginForm() {
           setActiveStep(2);
         } else {
           // User already completed onboarding (onboarding is true) - store token and redirect to blogs
-          storeAuthToken(tokens.accessToken);
+          storeAuthToken(accessToken);
           
           // Also store token in HTTP-only cookie
           try {
             await fetch('/api/auth/store-token', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ token: tokens.accessToken }),
+              body: JSON.stringify({ token: accessToken }),
             });
+            
+            setSuccess('Login successful! Welcome back! Redirecting to blogs...');
+            // Show loading screen and redirect to blogs page
+            showLoading('Redirecting...');
+            
+            // Add a small delay to ensure token is stored before redirect
+            setTimeout(() => {
+              window.location.href = '/blogs';
+            }, 100);
           } catch (error) {
             console.error('Failed to store token in cookie:', error);
+            setError('Failed to store authentication token. Please try again.');
           }
-          
-          setSuccess('Login successful! Welcome back! Redirecting to blogs...');
-          // Show loading screen and redirect to blogs page
-          showLoading('Redirecting...');
-          window.location.href = '/blogs';
         }
       } else {
         setError(response.message || 'Invalid OTP. Please try again.');
@@ -429,7 +434,7 @@ export default function LoginForm() {
       // Submit onboarding data to backend with auth token
       const backendResponse = await submitOnboarding(backendData, authTokens?.accessToken || '');
       
-      if (backendResponse.statusCode === '10000') {
+      if (backendResponse.success) {
         // Store auth token only when onboarding is successful
         if (authTokens) {
           storeAuthToken(authTokens.accessToken);
@@ -445,8 +450,6 @@ export default function LoginForm() {
             console.error('Failed to store token in cookie:', error);
           }
         }
-      
-
       
         setSuccess('Account created successfully! Welcome to AlumSphere! Redirecting to blogs...');
         
