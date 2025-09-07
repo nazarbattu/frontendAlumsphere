@@ -6,17 +6,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { phoneCountryCode, phoneDigits, professionalExperience, userLocation } = body;
 
-    // Validate required fields
-    if (!phoneCountryCode || !phoneDigits) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          message: 'Phone country code and phone digits are required',
-          code: 1001
-        },
-        { status: 400 }
-      );
-    }
+    // Phone fields are now optional - no validation needed
 
     if (!professionalExperience || !userLocation) {
       return NextResponse.json(

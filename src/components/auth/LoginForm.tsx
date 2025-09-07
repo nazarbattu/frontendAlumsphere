@@ -52,8 +52,8 @@ interface OnboardingData {
   firstName: string;
   middleName: string;
   lastName: string;
-  countryCode: string;
-  mobileNumber: string;
+  countryCode?: string;  // Made optional
+  mobileNumber?: string; // Made optional
   courseDegree: string;
   stream: string;
   endYear: string;
@@ -110,8 +110,8 @@ export default function LoginForm() {
     firstName: '',
     middleName: '',
     lastName: '',
-    countryCode: '+91',
-    mobileNumber: '',
+    countryCode: '+91', // Default value but optional
+    mobileNumber: '',   // Optional field
     courseDegree: '',
     stream: '',
     endYear: '',
@@ -149,12 +149,17 @@ export default function LoginForm() {
   // Handle phone number change with validation
   const handlePhoneNumberChange = (phone: string) => {
     setOnboardingData({ ...onboardingData, mobileNumber: phone });
-    validatePhoneNumber(phone);
+    // Only validate if phone number is provided
+    if (phone && phone.length > 0) {
+      validatePhoneNumber(phone);
+    } else {
+      setPhoneError(''); // Clear error if field is empty
+    }
   };
 
   // Send mobile OTP
   const handleSendMobileOTP = async () => {
-    if (!validatePhoneNumber(onboardingData.mobileNumber)) {
+    if (!onboardingData.mobileNumber || !validatePhoneNumber(onboardingData.mobileNumber)) {
       return;
     }
 
@@ -337,8 +342,8 @@ export default function LoginForm() {
     setLoading(true);
     setError('');
 
-    // Mobile verification check (optional)
-    if (onboardingData.mobileNumber && !mobileVerified) {
+    // Mobile verification check (optional - only if mobile number is provided)
+    if (onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10 && !mobileVerified) {
       setError('Please verify your mobile number before submitting');
       setLoading(false);
       return;
@@ -355,8 +360,9 @@ export default function LoginForm() {
       onboardingData.companyName && onboardingData.position && onboardingData.startDate;
     const hasMobileNumber = onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10;
     
-    if (!hasProfessionalInfo && !hasMobileNumber) {
-      setError('Please provide either professional information or mobile number');
+    // Phone number is now optional, so only check professional info if user is working
+    if (onboardingData.isCurrentlyWorking === 'Yes' && !hasProfessionalInfo) {
+      setError('Please provide professional information if you are currently working');
       setLoading(false);
       return;
     }
@@ -414,9 +420,9 @@ export default function LoginForm() {
         }),
         
         // Mobile Number (Optional) - Structured correctly for backend
-        ...(onboardingData.mobileNumber && {
+        ...(onboardingData.mobileNumber && onboardingData.mobileNumber.length > 0 && {
           mobileNumber: {
-            countryCode: onboardingData.countryCode,
+            countryCode: onboardingData.countryCode || '+91',
             digit: parseInt(onboardingData.mobileNumber),
           }
         }),
@@ -718,10 +724,10 @@ export default function LoginForm() {
 
                 <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
                   <FormControl sx={{ width: '30%' }}>
-                    <InputLabel>Country Code</InputLabel>
+                    <InputLabel>Country Code (Optional)</InputLabel>
                     <Select
-                      value={onboardingData.countryCode}
-                      label="Country Code"
+                      value={onboardingData.countryCode || '+91'}
+                      label="Country Code (Optional)"
                       onChange={(e) => setOnboardingData({ ...onboardingData, countryCode: e.target.value })}
                       MenuProps={{
                         PaperProps: {
@@ -750,18 +756,18 @@ export default function LoginForm() {
                   <Box sx={{ flex: 1 }}>
                     <TextField
                       fullWidth
-                      label="Mobile Number"
-                      value={onboardingData.mobileNumber}
+                      label="Mobile Number (Optional)"
+                      value={onboardingData.mobileNumber || ''}
                       onChange={(e) => handlePhoneNumberChange(e.target.value)}
                       error={!!phoneError}
-                      helperText={phoneError}
+                      helperText={phoneError || "Leave empty if you don't want to provide phone number"}
                       inputProps={{ maxLength: 10 }}
                       sx={{}}
                       InputProps={{
                         startAdornment: <Phone sx={{ mr: 1, color: 'var(--primary)' }} />,
                       }}
                     />
-                    {!phoneError && onboardingData.mobileNumber.length === 10 && !mobileVerified && (
+                    {!phoneError && onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10 && !mobileVerified && (
                       <Button
                         variant="outlined"
                         size="small"
@@ -1212,7 +1218,7 @@ export default function LoginForm() {
                 <Typography variant="body1" sx={{ mb: 2 }}>
                   We've sent a 6-digit OTP to your mobile number:
                   <br />
-                  <strong>{onboardingData.countryCode} {onboardingData.mobileNumber}</strong>
+                  <strong>{onboardingData.countryCode || '+91'} {onboardingData.mobileNumber}</strong>
                 </Typography>
                 
                 <TextField

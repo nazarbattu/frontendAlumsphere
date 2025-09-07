@@ -190,9 +190,7 @@ export async function verifyLoginOtp(email: string, otp: number): Promise<LoginR
 export async function submitOnboarding(onboardingData: OnboardingData, token: string): Promise<ApiResponse> {
   try {
     // Convert the old onboarding data structure to new API structure
-    const newOnboardingData = {
-      phoneCountryCode: onboardingData.mobileNumber?.countryCode || '+91',
-      phoneDigits: onboardingData.mobileNumber?.digit?.toString() || '',
+    const newOnboardingData: any = {
       professionalExperience: onboardingData.professional ? {
         company: onboardingData.professional.company,
         position: onboardingData.professional.position,
@@ -206,6 +204,12 @@ export async function submitOnboarding(onboardingData: OnboardingData, token: st
         country: onboardingData.location.country
       } : undefined
     };
+
+    // Only include phone fields if mobile number is provided
+    if (onboardingData.mobileNumber?.countryCode && onboardingData.mobileNumber?.digit) {
+      newOnboardingData.phoneCountryCode = onboardingData.mobileNumber.countryCode;
+      newOnboardingData.phoneDigits = onboardingData.mobileNumber.digit.toString();
+    }
 
     const response = await fetch(`${API_BASE_URL}/user/onboarding`, {
       method: 'POST',
