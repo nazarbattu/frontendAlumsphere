@@ -1310,6 +1310,8 @@ const EventsPage: React.FC = () => {
         fullWidth
         PaperProps={{
           sx: {
+            backgroundColor: '#1a1a1a',
+            border: '1px solid #404040',
             borderRadius: 3,
             boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
           }
@@ -1337,7 +1339,7 @@ const EventsPage: React.FC = () => {
           </Box>
           My Events
         </DialogTitle>
-        <DialogContent sx={{ p: 3 }}>
+        <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
           {getMyEvents().length === 0 ? (
              <Box sx={{ textAlign: 'center', py: 8 }}>
                <Typography variant="h6" sx={{ color: '#cccccc', mb: 2 }}>
@@ -1618,13 +1620,15 @@ const EventsPage: React.FC = () => {
         }}
         PaperProps={{
           sx: {
+            backgroundColor: '#1a1a1a',
+            border: '1px solid #404040',
             borderRadius: 2,
             boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
             mt: 1,
           }
         }}
       >
-        <Box sx={{ p: 2, minWidth: 300 }}>
+        <Box sx={{ p: 2, minWidth: 300, backgroundColor: '#1a1a1a' }}>
           <LocalizationProvider dateAdapter={AdapterDateFns}>
             {/* Custom Year/Month Picker */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

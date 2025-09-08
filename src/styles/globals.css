@@ -2,11 +2,11 @@
 
 :root {
   /* Color palette - New clean theme structure */
-  --background: #f0f0f0;      /* Clean and readable background */
+  --background: #1a1a1a;      /* Dark background for events page */
   --primary: #330536;          /* Use for navbar, toolbar, titles */
   --accent: #ad5db9;          /* Sidebar, secondary buttons */
   --hover: #9330a1;           /* Slightly darker variant of accent */
-  --text-primary: #1a1a1a;    /* Nearly black for best contrast on light bg */
+  --text-primary: #ffffff;    /* White text for best contrast on dark bg */
   --text-on-dark: #ffffff;    /* On header/toolbars */
   --border: #d0d0d0;          /* For subtle input borders, card outlines */
   --disabled: #aaaaaa;        /* For muted text or buttons */
