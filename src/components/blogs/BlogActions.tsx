@@ -17,14 +17,14 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import SendIcon from '@mui/icons-material/Send';
 
 interface BlogActionsProps {
-  blogId: string;
+  blogId: number;
   likes: number;
   comments: number;
   shares: number;
   isLiked: boolean;
-  onLike: (blogId: string, isLiked: boolean) => void;
-  onComment: (blogId: string) => void;
-  onShare?: (blogId: string) => void;
+  onLike: (blogId: number, isLiked: boolean) => void;
+  onComment: (blogId: number) => void;
+  onShare?: (blogId: number) => void;
   showLabels?: boolean;
   size?: 'small' | 'medium' | 'large';
   likingBlogs?: Set<string>;

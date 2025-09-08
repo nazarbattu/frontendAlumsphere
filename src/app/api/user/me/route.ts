@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-const BACKEND_API_URL = process.env.BACKEND_API_URL || 'http://localhost:4000/api';
+import { getBackendUrl, API_CONFIG } from '@/config/api';
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,7 +16,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${BACKEND_API_URL}/user/me`, {
+    const response = await fetch(getBackendUrl(API_CONFIG.ENDPOINTS.AUTH.USER_INFO), {
       method: 'GET',
       headers: {
         'Authorization': authHeader,

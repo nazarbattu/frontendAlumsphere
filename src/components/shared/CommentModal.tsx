@@ -37,7 +37,7 @@ interface Comment {
 }
 
 interface Post {
-  id: string;
+  id: string | number;
   content: string;
   channel: string;
   timestamp: string;
@@ -161,13 +161,13 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
     setCommentsError(null);
     try {
       const response = await getComments({ 
-        feedId: post.id, 
-        page: 1, 
-        limit: 20 
+        blogId: Number(post.id), 
+        page: 0, 
+        size: 20 
       });
       setApiComments(response.comments);
-      setHasMoreComments(response.pagination.next !== null);
-      setCurrentPage(1);
+      setHasMoreComments(response.comments.length === 20);
+      setCurrentPage(0);
     } catch (error: any) {
       console.error('Error loading comments:', error);
       setCommentsError(error.message || 'Failed to load comments');
@@ -184,13 +184,13 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
     try {
       const nextPage = currentPage + 1;
       const response = await getComments({ 
-        feedId: post.id, 
+        blogId: Number(post.id), 
         page: nextPage, 
-        limit: 20 
+        size: 20 
       });
       
       setApiComments(prev => [...prev, ...response.comments]);
-      setHasMoreComments(response.pagination.next !== null);
+      setHasMoreComments(response.comments.length === 20);
       setCurrentPage(nextPage);
     } catch (error: any) {
       console.error('Error loading more comments:', error);
@@ -201,8 +201,8 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
   };
 
   // Load replies for a specific comment
-  const loadReplies = async (commentId: string, page: number = 1) => {
-    if (page === 1) {
+  const loadReplies = async (commentId: string, page: number = 0) => {
+    if (page === 0) {
       setRepliesLoading(prev => new Set(prev).add(commentId));
       setRepliesError(prev => {
         const newMap = new Map(prev);
@@ -213,14 +213,14 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
     
     try {
       const response = await getReplies({ 
-        commentId, 
+        commentId: Number(commentId), 
         page, 
-        limit: 20 
+        size: 20 
       });
       
       setApiReplies(prev => {
         const newMap = new Map(prev);
-        if (page === 1) {
+        if (page === 0) {
           newMap.set(commentId, response.replies);
         } else {
           const existingReplies = newMap.get(commentId) || [];
@@ -233,7 +233,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
         const newMap = new Map(prev);
         newMap.set(commentId, {
           page,
-          hasMore: response.pagination.next !== null
+          hasMore: response.replies.length === 20
         });
         return newMap;
       });
@@ -245,7 +245,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
         return newMap;
       });
     } finally {
-      if (page === 1) {
+      if (page === 0) {
         setRepliesLoading(prev => {
           const newSet = new Set(prev);
           newSet.delete(commentId);
@@ -271,8 +271,9 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
   // Convert API comment to display format
   const convertApiCommentToDisplay = (apiComment: ApiComment): Comment => {
     return {
-      id: apiComment.commentId,
-      author: `${apiComment.userData.firstName} ${apiComment.userData.lastName}`,
+      id: apiComment.commentId.toString(),
+      author: apiComment.userName,
+      authorAvatar: apiComment.userPhotoUrl || undefined,
       content: apiComment.commentBody,
       timestamp: formatTimestamp(apiComment.dateTimePosted),
       replies: [], // Will be populated from API replies
@@ -283,12 +284,13 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
   // Convert API reply to display format
   const convertApiReplyToDisplay = (apiReply: ApiReply): Comment => {
     return {
-      id: apiReply.replyId,
-      author: `${apiReply.userData.firstName} ${apiReply.userData.lastName}`,
+      id: apiReply.replyId.toString(),
+      author: apiReply.userName,
+      authorAvatar: apiReply.userPhotoUrl || undefined,
       content: apiReply.replyBody,
       timestamp: formatTimestamp(apiReply.dateTimePosted),
       replies: [],
-      parentId: apiReply.commentId
+      parentId: apiReply.commentId.toString()
     };
   };
 
@@ -344,29 +346,27 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
     try {
       if (replyTo) {
         // Post reply using API
-        const response = await postReply({
-          commentId: replyTo,
-          body: newComment.trim()
+        const response = await postReply(Number(replyTo), {
+          content: newComment.trim()
         });
 
-        if (response.statusCode === '10000') {
+        if (response.statusCode === '200') {
           // Reply posted successfully, reload replies for the comment
-          await loadReplies(replyTo, 1);
+          await loadReplies(replyTo, 0);
           setNewComment('');
           setReplyTo(null);
         }
       } else {
         // Post comment using API
-        const response = await postComment({
-          feedId: post.id,
-          body: newComment.trim()
+        const response = await postComment(Number(post.id), {
+          content: newComment.trim()
         });
 
-        if (response.statusCode === '10000') {
+        if (response.statusCode === '200') {
           // Comment posted successfully, reload comments to show the new one
           await loadComments();
           setNewComment('');
-          onCommentAdded?.(post.id); // Call the prop if provided
+          onCommentAdded?.(Number(post.id)); // Call the prop if provided
         }
       }
     } catch (error: any) {
@@ -391,7 +391,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
         newSet.add(commentId);
         // Load replies when expanding
         if (!apiReplies.has(commentId)) {
-          loadReplies(commentId, 1);
+          loadReplies(commentId, 0);
         }
       }
       return newSet;
@@ -823,7 +823,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
                           {repliesPagination.get(comment.id)?.hasMore && (
                             <Button
                               onClick={() => {
-                                const currentPage = repliesPagination.get(comment.id)?.page || 1;
+                                const currentPage = repliesPagination.get(comment.id)?.page || 0;
                                 loadReplies(comment.id, currentPage + 1);
                               }}
                               size="small"

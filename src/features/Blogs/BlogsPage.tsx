@@ -38,19 +38,12 @@ export default function BlogsPage() {
       setError(null);
       try {
         // Load feeds from API
-        const feedsResponse = await getFeeds({ page: 1, limit: 20 });
+        const feedsResponse = await getFeeds({ page: 0, size: 20 });
         setBlogs(feedsResponse.feeds);
         
-        // Safely check pagination with fallback
-        if (feedsResponse.pagination) {
-          const hasMorePages = feedsResponse.pagination.next !== null && feedsResponse.pagination.next !== undefined;
-          setHasMore(hasMorePages);
-        } else {
-          // Fallback: assume no more pages if pagination is missing
-          console.warn('Pagination data missing, assuming no more pages');
-          setHasMore(false);
-        }
-        setCurrentPage(1);
+        // For now, assume there are more pages if we get a full page
+        setHasMore(feedsResponse.feeds.length === 20);
+        setCurrentPage(0);
         
         // Load mock events (keeping as requested)
         const mockEvents = generateMockEvents();
@@ -67,15 +60,15 @@ export default function BlogsPage() {
   }, []);
 
   // Handle blog like
-  const handleBlogLike = async (blogId: string, isLiked: boolean) => {
+  const handleBlogLike = async (blogId: number, isLiked: boolean) => {
     // Add to loading set
-    setLikingBlogs(prev => new Set(prev).add(blogId));
+    setLikingBlogs(prev => new Set(prev).add(blogId.toString()));
     
     try {
       // Optimistic update for better UX
       setBlogs(prevBlogs =>
         prevBlogs.map(blog =>
-          (blog.feedId === blogId || blog.id === blogId)
+          blog.feedId === blogId
             ? {
                 ...blog,
                 isLiked: !isLiked, // Toggle optimistically
@@ -88,21 +81,19 @@ export default function BlogsPage() {
       );
 
       // Call the API to toggle like status
-      const response = await toggleFeedLike({
-        feedId: blogId
-      });
+      const response = await toggleFeedLike(blogId);
 
-      if (response.statusCode === '10000') {
+      if (response.statusCode === '200') {
         // Update local state with the response from API
         setBlogs(prevBlogs =>
           prevBlogs.map(blog =>
-            (blog.feedId === blogId || blog.id === blogId)
+            blog.feedId === blogId
               ? {
                   ...blog,
-                  isLiked: response.data.liked,
-                  heartCount: response.data.heartCount,
+                  isLiked: response.data.isLiked,
+                  heartCount: response.data.totalLikes,
                   // Update legacy likes field for backward compatibility
-                  likes: response.data.heartCount
+                  likes: response.data.totalLikes
                 }
               : blog
           )
@@ -114,7 +105,7 @@ export default function BlogsPage() {
       // Revert the optimistic update on error
       setBlogs(prevBlogs =>
         prevBlogs.map(blog =>
-          (blog.feedId === blogId || blog.id === blogId)
+          blog.feedId === blogId
             ? {
                 ...blog,
                 isLiked: isLiked, // Revert to original state
@@ -132,15 +123,15 @@ export default function BlogsPage() {
       // Remove from loading set
       setLikingBlogs(prev => {
         const newSet = new Set(prev);
-        newSet.delete(blogId);
+        newSet.delete(blogId.toString());
         return newSet;
       });
     }
   };
 
   // Handle blog comment
-  const handleBlogComment = (blogId: string) => {
-    const blog = blogs.find(b => b.feedId === blogId || b.id === blogId);
+  const handleBlogComment = (blogId: number) => {
+    const blog = blogs.find(b => b.feedId === blogId);
     if (blog) {
       setSelectedBlog(blog);
       setShowCommentModal(true);
@@ -148,10 +139,10 @@ export default function BlogsPage() {
   };
 
   // Handle comment added - update comment count
-  const handleCommentAdded = (blogId: string) => {
+  const handleCommentAdded = (blogId: number) => {
     setBlogs(prevBlogs =>
       prevBlogs.map(blog =>
-        (blog.feedId === blogId || blog.id === blogId)
+        blog.feedId === blogId
           ? {
               ...blog,
               commentCount: (blog.commentCount || 0) + 1,
@@ -164,7 +155,7 @@ export default function BlogsPage() {
   };
 
   // Handle blog share
-  const handleBlogShare = (blogId: string) => {
+  const handleBlogShare = (blogId: number) => {
     // Implement share functionality
     console.log('Sharing blog:', blogId);
   };
@@ -184,25 +175,11 @@ export default function BlogsPage() {
       // Call the real API
       const response = await createFeed(blogData);
       
-      if (response.statusCode === '10000') {
-        // Create a new blog object from the API response
-        const newBlog: Blog = {
-          feedId: response.data.feed._id,
-          userId: response.data.feed.author._id,
-          userName: `${response.data.feed.author.profile.firstName} ${response.data.feed.author.profile.lastName}`,
-          dateTimePosted: response.data.feed.createdAt,
-          content: response.data.feed.content,
-          media: response.data.feed.media,
-          heartCount: 0,
-          commentCount: 0,
-          isLiked: false,
-          createdAt: new Date(response.data.feed.createdAt),
-          updatedAt: new Date(response.data.feed.updatedAt)
-        };
-
-        console.log('Blog created successfully:', newBlog);
-        // Add the new blog to the beginning of the list
-        setBlogs(prevBlogs => [newBlog, ...prevBlogs]);
+      if (response.statusCode === '200') {
+        // Since the new API doesn't return the created blog data,
+        // we'll refresh the blog list to show the new blog
+        const feedsResponse = await getFeeds({ page: 0, size: 20 });
+        setBlogs(feedsResponse.feeds);
         setShowCreateModal(false);
       } else {
         throw new Error(response.message || 'Failed to create blog');
@@ -222,19 +199,12 @@ export default function BlogsPage() {
     setIsLoadingMore(true);
     try {
       const nextPage = currentPage + 1;
-      const feedsResponse = await getFeeds({ page: nextPage, limit: 20 });
+      const feedsResponse = await getFeeds({ page: nextPage, size: 20 });
       
       setBlogs(prevBlogs => [...prevBlogs, ...feedsResponse.feeds]);
       
-      // Safely check pagination with fallback
-      if (feedsResponse.pagination) {
-        const hasMorePages = feedsResponse.pagination.next !== null && feedsResponse.pagination.next !== undefined;
-        setHasMore(hasMorePages);
-      } else {
-        // Fallback: assume no more pages if pagination is missing
-        console.warn('Pagination data missing in loadMore, assuming no more pages');
-        setHasMore(false);
-      }
+      // For now, assume there are more pages if we get a full page
+      setHasMore(feedsResponse.feeds.length === 20);
       setCurrentPage(nextPage);
     } catch (error: any) {
       console.error('Error loading more blogs:', error);
@@ -266,7 +236,7 @@ export default function BlogsPage() {
   };
 
   // Handle post like in comment modal
-  const handlePostLike = (postId: string, isLiked: boolean) => {
+  const handlePostLike = (postId: number, isLiked: boolean) => {
     if (selectedBlog) {
       setSelectedBlog({
         ...selectedBlog,
@@ -279,7 +249,7 @@ export default function BlogsPage() {
       // Also update the main blogs list
       setBlogs(prevBlogs =>
         prevBlogs.map(blog =>
-          (blog.feedId === postId || blog.id === postId)
+          blog.feedId === postId
             ? {
                 ...blog,
                 isLiked,
@@ -388,7 +358,7 @@ export default function BlogsPage() {
           content: selectedBlog.content,
           channel: 'blogs',
           timestamp: selectedBlog.dateTimePosted || (selectedBlog.createdAt ? selectedBlog.createdAt.toISOString() : new Date().toISOString()),
-          images: selectedBlog.media || selectedBlog.images || [],
+          images: Array.isArray(selectedBlog.media) ? selectedBlog.media : (selectedBlog.media ? [selectedBlog.media] : []),
           links: [],
           likes: selectedBlog.heartCount || 0,
           comments: selectedBlog.commentCount || 0,
@@ -399,8 +369,8 @@ export default function BlogsPage() {
           author: selectedBlog.userName || 'Anonymous User',
           authorAvatar: selectedBlog.author?.avatar || ''
         } : null}
-        onLikePost={handlePostLike}
-        onCommentAdded={handleCommentAdded}
+        onLikePost={(postId: string, isLiked: boolean) => handlePostLike(Number(postId), isLiked)}
+        onCommentAdded={(postId: string) => handleCommentAdded(Number(postId))}
       />
 
       {/* API Integration Info */}

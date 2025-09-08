@@ -3,9 +3,9 @@ const API_BASE_URL = '/api'; // Use Next.js API routes as proxies
 
 // API Response Types
 export interface ApiResponse<T = any> {
-  statusCode: string;
+  success: boolean;
   message: string;
-  timestamp: string;
+  code: number;
   data?: T;
 }
 
@@ -75,8 +75,33 @@ export interface Tokens {
 }
 
 export interface LoginResponse {
-  user: User;
-  tokens: Tokens;
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: {
+    id: number;
+    userEmail: string;
+    userRole: string;
+    college: string;
+    onboardingCompleted: boolean;
+    lastLoginAt: string;
+    firstName: string;
+    middleName: string | null;
+    lastName: string;
+    phoneCountryCode: string | null;
+    phoneDigits: string | null;
+    levelOfEducation: string | null;
+    course: string | null;
+    fieldOfStudy: string | null;
+    specialization: string | null;
+    startYear: number | null;
+    endYear: number | null;
+    userPhotoUrl: string | null;
+  };
+  message: string;
+  success: boolean;
+  code: number;
+  data: null;
 }
 
 export interface OnboardingData {
@@ -128,7 +153,7 @@ export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpR
 
     const data: ApiResponse<LoginOtpResponse> = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Failed to send OTP');
@@ -139,7 +164,7 @@ export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpR
   }
 }
 
-export async function verifyLoginOtp(email: string, otp: number): Promise<ApiResponse<LoginResponse>> {
+export async function verifyLoginOtp(email: string, otp: number): Promise<LoginResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/auth/login/student`, {
       method: 'POST',
@@ -149,9 +174,9 @@ export async function verifyLoginOtp(email: string, otp: number): Promise<ApiRes
       body: JSON.stringify({ email, otp }),
     });
 
-    const data: ApiResponse<LoginResponse> = await response.json();
+    const data: LoginResponse = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Invalid OTP');
@@ -164,18 +189,40 @@ export async function verifyLoginOtp(email: string, otp: number): Promise<ApiRes
 
 export async function submitOnboarding(onboardingData: OnboardingData, token: string): Promise<ApiResponse> {
   try {
+    // Convert the old onboarding data structure to new API structure
+    const newOnboardingData: any = {
+      professionalExperience: onboardingData.professional ? {
+        company: onboardingData.professional.company,
+        position: onboardingData.professional.position,
+        department: onboardingData.professional.department || '',
+        industry: onboardingData.professional.industry || '',
+        startDate: onboardingData.professional.startDate.toISOString().split('T')[0]
+      } : undefined,
+      userLocation: onboardingData.location ? {
+        city: onboardingData.location.city,
+        state: onboardingData.location.state,
+        country: onboardingData.location.country
+      } : undefined
+    };
+
+    // Only include phone fields if mobile number is provided
+    if (onboardingData.mobileNumber?.countryCode && onboardingData.mobileNumber?.digit) {
+      newOnboardingData.phoneCountryCode = onboardingData.mobileNumber.countryCode;
+      newOnboardingData.phoneDigits = onboardingData.mobileNumber.digit.toString();
+    }
+
     const response = await fetch(`${API_BASE_URL}/user/onboarding`, {
-      method: 'PUT',
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
       },
-      body: JSON.stringify(onboardingData),
+      body: JSON.stringify(newOnboardingData),
     });
 
     const data: ApiResponse = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Onboarding failed');

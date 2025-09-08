@@ -1,5 +1,7 @@
 // Jobs API service
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+import { getBackendUrl } from '../config/api';
+
+const API_BASE_URL = getBackendUrl('/api');
 
 // API Response Types
 export interface ApiResponse<T = any> {
