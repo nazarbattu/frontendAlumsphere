@@ -177,7 +177,7 @@ export default function EventDetailModal({
                     <EventIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
-                        Date
+                        Start Date
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
                         {formatDate(event.date)}
@@ -191,7 +191,7 @@ export default function EventDetailModal({
                     <TimeIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
-                        Time
+                        {event.endDate ? 'Duration' : 'Time'}
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
                         {formatTime(event.date)}
@@ -200,6 +200,22 @@ export default function EventDetailModal({
                     </Box>
                   </Box>
                 </Grid>
+
+                {event.endDate && (
+                  <Grid item xs={12} sm={6}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                      <EventIcon sx={{ color: '#4c064c' }} />
+                      <Box>
+                        <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
+                          End Date
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
+                          {formatDate(event.endDate)}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Grid>
+                )}
 
                 <Grid item xs={12}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>

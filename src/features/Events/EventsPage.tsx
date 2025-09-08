@@ -1431,6 +1431,16 @@ const EventsPage: React.FC = () => {
                             })}</>
                           )}
                         </Typography>
+                        {event.endDate && event.endDate.toDateString() !== event.date.toDateString() && (
+                          <Typography variant="body2" sx={{ color: '#999999', mb: 0.5, fontSize: '0.8rem' }}>
+                            Ends: {event.endDate.toLocaleDateString('en-US', { 
+                              weekday: 'long',
+                              year: 'numeric', 
+                              month: 'long', 
+                              day: 'numeric'
+                            })}
+                          </Typography>
+                        )}
                         <Typography variant="body2" sx={{ color: '#cccccc' }}>
                           📍 {event.location}
                         </Typography>
