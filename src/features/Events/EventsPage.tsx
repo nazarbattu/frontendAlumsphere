@@ -565,9 +565,75 @@ const EventsPage: React.FC = () => {
 
     // Enhanced lane management with day-specific tracking
     const occupiedLanes: { [dayKey: string]: number[] } = {}; // Track occupied lanes per day
+    const hiddenEventsCount: { [dayKey: string]: number } = {}; // Track hidden events per day
     const maxLanesPerDay = 4; // Reasonable limit to prevent events going off-screen
+    const actualMaxDisplayed = 3; // Show only 3 events, reserve 4th lane for "+ x more"
 
-    return eventSegments.map((segment) => {
+    // First pass: determine which events are visible and count hidden ones
+    const visibleSegments: Array<typeof eventSegments[0] & { shouldShow: boolean }> = [];
+    
+    eventSegments.forEach((segment) => {
+      const { rowIndex, startCol, endCol } = segment;
+      const isSingleDay = getEventSpanDays(segment.event) === 1;
+      
+      let shouldShow = true;
+      
+      if (isSingleDay) {
+        const dayKey = `${rowIndex}-${startCol}`;
+        if (!occupiedLanes[dayKey]) {
+          occupiedLanes[dayKey] = [];
+          hiddenEventsCount[dayKey] = 0;
+        }
+        
+        if (occupiedLanes[dayKey].length >= actualMaxDisplayed) {
+          shouldShow = false;
+          hiddenEventsCount[dayKey]++;
+        } else {
+          occupiedLanes[dayKey].push(occupiedLanes[dayKey].length);
+        }
+      } else {
+        // For multi-day events, check if they can fit in all spanned days
+        let canFit = true;
+        for (let col = startCol; col <= endCol; col++) {
+          const dayKey = `${rowIndex}-${col}`;
+          if (!occupiedLanes[dayKey]) {
+            occupiedLanes[dayKey] = [];
+            hiddenEventsCount[dayKey] = 0;
+          }
+          if (occupiedLanes[dayKey].length >= actualMaxDisplayed) {
+            canFit = false;
+            break;
+          }
+        }
+        
+        if (!canFit) {
+          shouldShow = false;
+          // Count as hidden for all days it spans
+          for (let col = startCol; col <= endCol; col++) {
+            const dayKey = `${rowIndex}-${col}`;
+            hiddenEventsCount[dayKey]++;
+          }
+        } else {
+          // Reserve lanes for all days it spans
+          for (let col = startCol; col <= endCol; col++) {
+            const dayKey = `${rowIndex}-${col}`;
+            occupiedLanes[dayKey].push(occupiedLanes[dayKey].length);
+          }
+        }
+      }
+      
+      visibleSegments.push({ ...segment, shouldShow });
+    });
+
+    // Render visible events and "+ x more" indicators
+    const renderedElements: React.ReactElement[] = [];
+    
+    // Reset occupiedLanes for actual rendering
+    const renderOccupiedLanes: { [dayKey: string]: number[] } = {};
+    
+    visibleSegments.forEach((segment) => {
+      if (!segment.shouldShow) return;
+      
       const { event, rowIndex, startCol, endCol, isStart, isEnd, segmentIndex } = segment;
       const isPast = isPastEvent(event);
       const spanCols = endCol - startCol + 1;
@@ -579,34 +645,34 @@ const EventsPage: React.FC = () => {
         // For single-day events, use day-specific lane tracking
         const dayKey = `${rowIndex}-${startCol}`;
         
-        if (!occupiedLanes[dayKey]) {
-          occupiedLanes[dayKey] = [];
+        if (!renderOccupiedLanes[dayKey]) {
+          renderOccupiedLanes[dayKey] = [];
         }
         
         // Find the first available lane for this specific day
-        while (occupiedLanes[dayKey].includes(laneIndex) && laneIndex < maxLanesPerDay) {
+        while (renderOccupiedLanes[dayKey].includes(laneIndex) && laneIndex < actualMaxDisplayed) {
           laneIndex++;
         }
         
         // Mark this lane as occupied for this day
-        if (laneIndex < maxLanesPerDay) {
-          occupiedLanes[dayKey].push(laneIndex);
+        if (laneIndex < actualMaxDisplayed) {
+          renderOccupiedLanes[dayKey].push(laneIndex);
         }
       } else {
         // For multi-day events, check across all days they span
         let foundLane = false;
         
-        while (!foundLane && laneIndex < maxLanesPerDay) {
+        while (!foundLane && laneIndex < actualMaxDisplayed) {
           let laneAvailable = true;
           
           // Check if this lane is available across all days this event spans
           for (let col = startCol; col <= endCol; col++) {
             const dayKey = `${rowIndex}-${col}`;
-            if (!occupiedLanes[dayKey]) {
-              occupiedLanes[dayKey] = [];
+            if (!renderOccupiedLanes[dayKey]) {
+              renderOccupiedLanes[dayKey] = [];
             }
             
-            if (occupiedLanes[dayKey].includes(laneIndex)) {
+            if (renderOccupiedLanes[dayKey].includes(laneIndex)) {
               laneAvailable = false;
               break;
             }
@@ -616,7 +682,7 @@ const EventsPage: React.FC = () => {
             // Mark this lane as occupied across all days this event spans
             for (let col = startCol; col <= endCol; col++) {
               const dayKey = `${rowIndex}-${col}`;
-              occupiedLanes[dayKey].push(laneIndex);
+              renderOccupiedLanes[dayKey].push(laneIndex);
             }
             foundLane = true;
           } else {
@@ -626,8 +692,8 @@ const EventsPage: React.FC = () => {
       }
       
       // Safety check: ensure lane index is within bounds
-      if (laneIndex >= maxLanesPerDay) {
-        laneIndex = maxLanesPerDay - 1; // Cap at maximum to prevent off-screen rendering
+      if (laneIndex >= actualMaxDisplayed) {
+        laneIndex = actualMaxDisplayed - 1; // Cap at maximum to prevent off-screen rendering
       }
       
       // Calculate position based on grid layout
@@ -667,7 +733,7 @@ const EventsPage: React.FC = () => {
         borderRadius = '0'; // Middle segment of multi-day event
       }
 
-      return (
+      renderedElements.push(
         <Box
           key={`${event.id}-${rowIndex}-${startCol}-${segmentIndex}`}
           onClick={(e) => {
@@ -733,6 +799,70 @@ const EventsPage: React.FC = () => {
         </Box>
       );
     });
+    
+    // Add "+ x more" indicators for days with hidden events
+    Object.keys(hiddenEventsCount).forEach((dayKey) => {
+      const hiddenCount = hiddenEventsCount[dayKey];
+      if (hiddenCount > 0) {
+        const [rowIndex, startCol] = dayKey.split('-').map(Number);
+        
+        // Calculate position for the "+ x more" indicator
+        const cellWidth = `calc((100% - 48px) / 7)`;
+        const cellHeight = 180;
+        const gapSize = 8;
+        
+        const leftPosition = `calc(${startCol} * ${cellWidth} + ${startCol * gapSize}px + 6px)`;
+        const baseTopOffset = rowIndex * (cellHeight + gapSize) + 30;
+        const laneSpacing = 35;
+        const laneOffset = actualMaxDisplayed * laneSpacing; // Use the 4th lane (index 3)
+        const topPosition = `${baseTopOffset + laneOffset + 5}px`;
+        const width = `calc(${cellWidth} - 12px)`;
+        
+        renderedElements.push(
+          <Box
+            key={`more-${dayKey}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              // Find the first day of this row and expand it to show all events
+              const dayIndex = rowIndex * 7 + startCol;
+              if (dayIndex < days.length) {
+                handleDayClick(days[dayIndex], []);
+              }
+            }}
+            sx={{
+              position: 'absolute',
+              left: leftPosition,
+              top: topPosition,
+              width: width,
+              height: 22,
+              backgroundColor: '#404040',
+              color: '#ffffff',
+              borderRadius: '4px',
+              padding: '0 8px',
+              margin: '1px 0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              fontSize: '0.6rem',
+              fontWeight: 'bold',
+              zIndex: 30,
+              border: '1px dashed #666666',
+              '&:hover': {
+                backgroundColor: '#555555',
+                borderColor: '#888888',
+                transform: 'translateY(-1px)',
+              },
+              transition: 'all 0.2s ease',
+            }}
+          >
+            + {hiddenCount} more
+          </Box>
+        );
+      }
+    });
+    
+    return renderedElements;
   };
 
   return (
