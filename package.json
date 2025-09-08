@@ -32,6 +32,7 @@
     "@tiptap/extension-underline": "^3.2.2",
     "@tiptap/react": "^3.2.2",
     "@tiptap/starter-kit": "^3.2.2",
+    "date-fns": "^4.1.0",
     "dayjs": "^1.11.13",
     "fullcalendar": "^6.1.19",
     "next": "14.0.0",
