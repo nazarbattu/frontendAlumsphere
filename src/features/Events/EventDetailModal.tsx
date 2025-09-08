@@ -107,59 +107,44 @@ export default function EventDetailModal({
       fullWidth
       PaperProps={{
         sx: {
-          borderRadius: '16px',
-          backgroundColor: '#2d2d2d',
-          color: '#ffffff'
-        }
+          backgroundColor: '#1a1a1a',
+          border: '1px solid #404040',
+          borderRadius: 2,
+        },
       }}
     >
       <DialogTitle sx={{ 
-        pb: 2,
+        color: '#ffffff !important', 
         borderBottom: '1px solid #404040',
-        position: 'relative',
-        backgroundColor: '#8B5CF6',
-        color: 'white'
+        pb: 2,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        fontSize: '1.25rem',
+        fontWeight: 600,
+        '& .MuiDialogTitle-root': {
+          color: '#ffffff !important'
+        }
       }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box
-            sx={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              bgcolor: 'rgba(255,255,255,0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '2px solid rgba(255,255,255,0.3)'
-            }}
-          >
-            <EventIcon sx={{ fontSize: 24, color: 'white' }} />
-          </Box>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: 'white', mb: 0.5 }}>
-              {event.title}
-            </Typography>
-            <Chip
-              label={event.type || 'Event'}
-              size="small"
-              sx={{
-                bgcolor: 'rgba(255,255,255,0.2)',
-                color: 'white',
-                fontWeight: 600
-              }}
-            />
-          </Box>
-        </Box>
-        
+        <EventIcon sx={{ color: '#4c064c' }} />
+        {event.title}
+        <Chip
+          label={event.type || 'Event'}
+          size="small"
+          sx={{
+            bgcolor: 'rgba(76, 6, 76, 0.2)',
+            color: '#ffffff',
+            border: '1px solid rgba(76, 6, 76, 0.3)',
+            fontWeight: 600
+          }}
+        />
         <IconButton
           onClick={onClose}
-          sx={{
-            position: 'absolute',
-            right: 16,
-            top: 16,
-            color: 'white',
+          sx={{ 
+            ml: 'auto', 
+            color: '#ffffff',
             '&:hover': {
-              bgcolor: 'rgba(255,255,255,0.1)'
+              backgroundColor: 'rgba(255, 255, 255, 0.1)'
             }
           }}
         >
@@ -167,7 +152,7 @@ export default function EventDetailModal({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 3, backgroundColor: '#2d2d2d' }}>
+      <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
         <Grid container spacing={3}>
           <Grid item xs={12} md={8}>
             {event.description && (
@@ -189,7 +174,7 @@ export default function EventDetailModal({
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                    <EventIcon sx={{ color: '#8B5CF6' }} />
+                    <EventIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
                         Date
@@ -203,7 +188,7 @@ export default function EventDetailModal({
 
                 <Grid item xs={12} sm={6}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                    <TimeIcon sx={{ color: '#8B5CF6' }} />
+                    <TimeIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
                         Time
@@ -218,7 +203,7 @@ export default function EventDetailModal({
 
                 <Grid item xs={12}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                    <LocationIcon sx={{ color: '#8B5CF6' }} />
+                    <LocationIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
                         Location
@@ -233,7 +218,7 @@ export default function EventDetailModal({
                 {event.hostedBy && (
                   <Grid item xs={12} sm={6}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                      <PersonIcon sx={{ color: '#8B5CF6' }} />
+                      <PersonIcon sx={{ color: '#4c064c' }} />
                       <Box>
                         <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
                           Hosted By
@@ -251,9 +236,9 @@ export default function EventDetailModal({
 
           <Grid item xs={12} md={4}>
             <Card sx={{ 
-              bgcolor: '#3a3a3a', 
+              bgcolor: '#2d2d2d', 
               border: '1px solid #404040',
-              borderRadius: '12px'
+              borderRadius: 2
             }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: '#ffffff' }}>
@@ -276,9 +261,9 @@ export default function EventDetailModal({
                             bgcolor: 'rgba(76, 175, 80, 0.1)'
                           }
                         } : {
-                          bgcolor: '#8B5CF6',
+                          bgcolor: '#4c064c',
                           '&:hover': {
-                            bgcolor: '#A855F7'
+                            bgcolor: '#6a0d6a'
                           }
                         }),
                         textTransform: 'none',

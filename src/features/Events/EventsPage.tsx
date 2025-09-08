@@ -300,6 +300,8 @@ const EventsPage: React.FC = () => {
     setEvents(prev => [...prev, newEvent]);
     }
     
+    // Close the modal after successful submission
+    setIsModalOpen(false);
     setEditingEvent(null); // Clear editing state
   };
 
@@ -1369,8 +1371,9 @@ const EventsPage: React.FC = () => {
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: 3,
-            boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
+            backgroundColor: '#1a1a1a',
+            border: '1px solid #404040',
+            borderRadius: 2,
           }
         }}
       >
@@ -1396,25 +1399,25 @@ const EventsPage: React.FC = () => {
           </Box>
           Delete Event
         </DialogTitle>
-        <DialogContent sx={{ pt: 3, pb: 2 }}>
-          <DialogContentText sx={{ fontSize: '1rem', color: '#333', mb: 2 }}>
+        <DialogContent sx={{ pt: 3, pb: 2, backgroundColor: '#1a1a1a' }}>
+          <DialogContentText sx={{ fontSize: '1rem', color: '#ffffff', mb: 2 }}>
             Are you sure you want to delete this event? This action cannot be undone.
           </DialogContentText>
           {eventToDelete && (
             <Box sx={{ 
-              backgroundColor: '#faf6fa', 
-              border: '1px solid #e6c6f7',
+              backgroundColor: '#2d2d2d', 
+              border: '1px solid #404040',
               borderRadius: 2, 
               p: 2,
               mt: 2
             }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#4c064c', mb: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#ffffff', mb: 1 }}>
                 Event Details:
               </Typography>
-              <Typography variant="body2" sx={{ color: '#666', mb: 0.5 }}>
+              <Typography variant="body2" sx={{ color: '#a0a0a0', mb: 0.5 }}>
                 <strong>Title:</strong> {eventToDelete.title}
               </Typography>
-              <Typography variant="body2" sx={{ color: '#666', mb: 0.5 }}>
+              <Typography variant="body2" sx={{ color: '#a0a0a0', mb: 0.5 }}>
                 <strong>Date:</strong> {eventToDelete.date.toLocaleDateString('en-US', { 
                   weekday: 'long',
                   year: 'numeric', 
@@ -1422,25 +1425,26 @@ const EventsPage: React.FC = () => {
                   day: 'numeric'
                 })}
               </Typography>
-              <Typography variant="body2" sx={{ color: '#666' }}>
+              <Typography variant="body2" sx={{ color: '#a0a0a0' }}>
                 <strong>Location:</strong> {eventToDelete.location}
               </Typography>
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, gap: 2 }}>
+        <DialogActions sx={{ p: 3, gap: 2, backgroundColor: '#1a1a1a' }}>
           <Button
             onClick={handleCancelDelete}
             variant="outlined"
             sx={{ 
-              borderColor: '#666',
-              color: '#666',
+              borderColor: '#404040',
+              color: '#ffffff',
+              backgroundColor: '#2d2d2d',
               textTransform: 'none',
               fontWeight: 'bold',
               px: 3,
               '&:hover': {
-                borderColor: '#333',
-                backgroundColor: '#f5f5f5'
+                borderColor: '#666666',
+                backgroundColor: '#3a3a3a'
               }
             }}
           >

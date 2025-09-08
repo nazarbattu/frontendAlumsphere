@@ -201,6 +201,18 @@ export default function EventCreateModal({
   const handleSubmit = () => {
     if (validateForm()) {
       onSubmit(formData);
+      // Reset form data but don't close modal here
+      // The parent component should handle closing the modal
+      setFormData({
+        title: '',
+        type: 'Alumni Meetup',
+        startDate: new Date(),
+        endDate: undefined,
+        location: '',
+        description: ''
+      });
+      setIsAllDay(false);
+      setValidationErrors({});
     }
   };
 
