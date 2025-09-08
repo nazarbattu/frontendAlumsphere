@@ -433,14 +433,17 @@ export default function EventCreateModal({
                       borderColor: '#666666',
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
+                  borderColor: '#4c064c !important',
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: '#4c064c !important',
                 },
               },
                   '& .MuiInputLabel-root': {
                     color: '#a0a0a0',
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#4c064c',
+                    color: '#ffffff',
                   },
                   '& .MuiOutlinedInput-input': {
                     color: '#ffffff',
@@ -455,7 +458,7 @@ export default function EventCreateModal({
             {/* Event Type */}
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth>
-                <InputLabel sx={{ color: '#4c064c' }}>Event Type</InputLabel>
+                <InputLabel sx={{ color: '#ffffff' }}>Event Type</InputLabel>
                 <Select
                   value={formData.type}
                   onChange={handleInputChange('type')}
@@ -549,14 +552,17 @@ export default function EventCreateModal({
                           borderColor: '#666666',
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
+                  borderColor: '#4c064c !important',
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: '#4c064c !important',
                 },
               },
                       '& .MuiInputLabel-root': {
                         color: '#a0a0a0',
                       },
                       '& .MuiInputLabel-root.Mui-focused': {
-                        color: '#4c064c',
+                        color: '#ffffff',
                       },
                       '& .MuiOutlinedInput-input': {
                         color: '#ffffff',
@@ -625,14 +631,17 @@ export default function EventCreateModal({
                       borderColor: '#666666',
                         },
                         '&.Mui-focused fieldset': {
-                          borderColor: '#4c064c',
+                          borderColor: '#4c064c !important',
+                        },
+                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                          borderColor: '#4c064c !important',
                         },
                       },
                   '& .MuiInputLabel-root': {
                     color: '#a0a0a0',
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#4c064c',
+                    color: '#ffffff',
                   },
                   '& .MuiOutlinedInput-input': {
                     color: '#ffffff !important',
@@ -641,6 +650,9 @@ export default function EventCreateModal({
                     color: '#ffffff !important',
                   },
                   '& .MuiInputBase-inputAdornedEnd': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiSvgIcon-root': {
                     color: '#ffffff !important',
                   }
                 }}
@@ -671,14 +683,17 @@ export default function EventCreateModal({
                       borderColor: '#666666',
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
+                  borderColor: '#4c064c !important',
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: '#4c064c !important',
                 },
               },
                   '& .MuiInputLabel-root': {
                     color: '#a0a0a0',
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#4c064c',
+                    color: '#ffffff',
                   },
                   '& .MuiOutlinedInput-input': {
                     color: '#ffffff !important',
@@ -687,6 +702,9 @@ export default function EventCreateModal({
                     color: '#ffffff !important',
                   },
                   '& .MuiInputBase-inputAdornedEnd': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiSvgIcon-root': {
                     color: '#ffffff !important',
                   }
                 }}
@@ -732,7 +750,7 @@ export default function EventCreateModal({
                     color: '#a0a0a0',
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#4c064c',
+                    color: '#ffffff',
                   },
                   '& .MuiOutlinedInput-input': {
                     color: '#ffffff',
@@ -746,10 +764,9 @@ export default function EventCreateModal({
 
             {/* Audience Selection Section */}
             <Grid item xs={12}>
-              <Divider sx={{ my: 2, borderColor: '#404040' }} />
-              <Typography variant="h6" sx={{ color: '#ffffff', mb: 2, fontWeight: 600 }}>
-              Select Audience
-            </Typography>
+              <Typography variant="h6" sx={{ color: '#ffffff', mb: 2, fontWeight: 600, mt: 2 }}>
+                Select Audience
+              </Typography>
             
             <FormControl component="fieldset" sx={{ mb: 3 }}>
               <RadioGroup
@@ -853,7 +870,7 @@ export default function EventCreateModal({
                           '& .MuiInputLabel-root': {
                             color: '#a0a0a0',
                             '&.Mui-focused': {
-                              color: '#4c064c',
+                              color: '#ffffff',
                             },
                           },
                           '& .MuiOutlinedInput-input': {
@@ -932,7 +949,7 @@ export default function EventCreateModal({
                           '& .MuiInputLabel-root': {
                             color: '#a0a0a0',
                             '&.Mui-focused': {
-                              color: '#4c064c',
+                              color: '#ffffff',
                             },
                           },
                           '& .MuiOutlinedInput-input': {

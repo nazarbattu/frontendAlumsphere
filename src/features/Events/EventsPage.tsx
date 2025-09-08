@@ -1038,7 +1038,7 @@ const EventsPage: React.FC = () => {
                    textAlign: 'center', 
                    mb: 1,
                    fontWeight: isTodayDate ? 'bold' : 'normal',
-                   color: isTodayDate ? '#4c064c' : isCurrentMonthDay ? '#ffffff' : '#666666',
+                   color: isTodayDate ? '#ffffff' : isCurrentMonthDay ? '#ffffff' : '#666666',
                    fontSize: '0.9rem',
                  }}>
                   {day.getDate()}
