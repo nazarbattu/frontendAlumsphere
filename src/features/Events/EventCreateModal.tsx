@@ -6,935 +6,658 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Button,
   TextField,
+  Button,
   Box,
+  Typography,
   FormControl,
   InputLabel,
   Select,
   MenuItem,
+  Grid,
   Chip,
-  OutlinedInput,
-  SelectChangeEvent,
-  Checkbox,
-  ListItemText,
-  Typography,
-  Divider,
-  FormControlLabel,
   IconButton,
-  Autocomplete,
-  Avatar,
-  Paper,
-  RadioGroup,
-  Radio,
-  Alert,
+  FormControlLabel,
+  Switch,
+  InputAdornment,
+  Autocomplete
 } from '@mui/material';
 import { 
-  Add as AddIcon, 
-  Delete as DeleteIcon, 
-  Person as PersonIcon,
-  CloudUpload as CloudUploadIcon,
-  Download as DownloadIcon,
-  Close as CloseIcon
+  Close as CloseIcon,
+  Event as EventIcon,
+  LocationOn as LocationIcon,
+  AccessTime as TimeIcon,
+  Group as GroupIcon,
+  AttachMoney as MoneyIcon,
+  CalendarToday as CalendarIcon
 } from '@mui/icons-material';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+
+export interface EventData {
+  title: string;
+  type: string;
+  customType?: string;
+  startDate: Date;
+  endDate?: Date;
+  location: string;
+  description: string;
+}
 
 interface EventCreateModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (eventData: EventData) => void;
-  editingEvent?: Event | null;
+  editingEvent?: any;
 }
 
-interface Event {
-  id: string;
-  title: string;
-  date: Date;
-  endDate?: Date;
-  description?: string;
-  location?: string;
-  type?: string;
-  createdBy?: string;
-}
-
-export interface EventData {
-  title: string;
-  description: string;
-  startDate: Date;
-  endDate: Date;
-  location: string;
-  type: string;
-  customType?: string;
-  eligibleBatches: string[];
-  customUsers: string[];
-  useCustomUsers: boolean;
-  audienceType: 'batches' | 'people' | 'custom';
-  selectedPeople: Person[];
-}
-
-interface Batch {
-  id: string;
-  name: string;
-  year: number;
-}
-
-interface Person {
-  id: string;
-  name: string;
-  email: string;
-  batch: string;
-  avatar?: string;
-}
-
-const eventTypes = [
+const EVENT_TYPES = [
   'Alumni Meetup',
   'Career Fair',
-  'Workshop',
-  'Seminar',
   'Networking Event',
-  'Reunion',
+  'Workshop',
+  'Conference',
+  'Seminar',
+  'Social Event',
   'Other'
 ];
 
-// Mock data for batches - in real app, this would come from an API
-const mockBatches: Batch[] = [
-  { id: '1', name: 'Y-08 Batch', year: 2008 },
-  { id: '2', name: 'Y-09 Batch', year: 2009 },
-  { id: '3', name: 'Y-10 Batch', year: 2010 },
-  { id: '4', name: 'Y-11 Batch', year: 2011 },
-  { id: '5', name: 'Y-12 Batch', year: 2012 },
-  { id: '6', name: 'Y-13 Batch', year: 2013 },
-  { id: '7', name: 'Y-14 Batch', year: 2014 },
-  { id: '8', name: 'Y-15 Batch', year: 2015 },
-  { id: '9', name: 'Y-16 Batch', year: 2016 },
-  { id: '10', name: 'Y-17 Batch', year: 2017 },
-  { id: '11', name: 'Y-18 Batch', year: 2018 },
-  { id: '12', name: 'Y-19 Batch', year: 2019 },
-  { id: '13', name: 'Y-20 Batch', year: 2020 },
-  { id: '14', name: 'Y-21 Batch', year: 2021 },
-  { id: '15', name: 'Y-22 Batch', year: 2022 },
-  { id: '16', name: 'Y-23 Batch', year: 2023 },
-  { id: '17', name: 'Y-24 Batch', year: 2024 },
-];
-
-// Mock data for people - in real app, this would come from an API
-const mockPeople: Person[] = [
-  { id: '1', name: 'John Doe', email: 'john.doe@alumsphere.com', batch: 'Y-20 Batch', avatar: '' },
-  { id: '2', name: 'Jane Smith', email: 'jane.smith@alumsphere.com', batch: 'Y-19 Batch', avatar: '' },
-  { id: '3', name: 'Alice Johnson', email: 'alice.johnson@alumsphere.com', batch: 'Y-21 Batch', avatar: '' },
-  { id: '4', name: 'Bob Wilson', email: 'bob.wilson@alumsphere.com', batch: 'Y-18 Batch', avatar: '' },
-  { id: '5', name: 'Charlie Brown', email: 'charlie.brown@alumsphere.com', batch: 'Y-22 Batch', avatar: '' },
-  { id: '6', name: 'Diana Prince', email: 'diana.prince@alumsphere.com', batch: 'Y-20 Batch', avatar: '' },
-  { id: '7', name: 'Eve Wilson', email: 'eve.wilson@alumsphere.com', batch: 'Y-19 Batch', avatar: '' },
-  { id: '8', name: 'Frank Miller', email: 'frank.miller@alumsphere.com', batch: 'Y-23 Batch', avatar: '' },
-  { id: '9', name: 'Grace Lee', email: 'grace.lee@alumsphere.com', batch: 'Y-21 Batch', avatar: '' },
-  { id: '10', name: 'Henry Davis', email: 'henry.davis@alumsphere.com', batch: 'Y-18 Batch', avatar: '' },
-];
-
-const EventCreateModal: React.FC<EventCreateModalProps> = ({ open, onClose, onSubmit, editingEvent }) => {
+export default function EventCreateModal({
+  open,
+  onClose,
+  onSubmit,
+  editingEvent
+}: EventCreateModalProps) {
   const [formData, setFormData] = useState<EventData>({
     title: '',
-    description: '',
+    type: 'Alumni Meetup',
     startDate: new Date(),
-    endDate: new Date(new Date().getTime() + 60 * 60 * 1000), // 1 hour from now
+    endDate: undefined,
     location: '',
-    type: '',
-    customType: '',
-    eligibleBatches: [],
-    customUsers: [],
-    useCustomUsers: false,
-    audienceType: 'batches',
-    selectedPeople: [],
+    description: ''
   });
 
-  const [tempSelectedBatches, setTempSelectedBatches] = useState<string[]>([]);
-  const [batchSelectionOpen, setBatchSelectionOpen] = useState(false);
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [csvError, setCsvError] = useState<string>('');
+  const [isAllDay, setIsAllDay] = useState(false);
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
 
-  // Effect to populate form data when editing
+  // Location API function
+  const fetchLocationSuggestions = async (query: string) => {
+    if (query.length < 2) return;
+    
+    setLocationLoading(true);
+    try {
+      // Using Nominatim (OpenStreetMap) free geocoding API
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`
+      );
+      const data = await response.json();
+      const suggestions = data.map((item: any) => item.display_name) || [];
+      setLocationSuggestions(suggestions);
+    } catch (error) {
+      console.error('Error fetching location suggestions:', error);
+      // Fallback to basic suggestions
+      setLocationSuggestions([
+        'Virtual Event',
+        'New York, NY, USA',
+        'San Francisco, CA, USA',
+        'London, UK',
+        'Toronto, ON, Canada',
+        'Los Angeles, CA, USA',
+        'Chicago, IL, USA',
+        'Boston, MA, USA'
+      ]);
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  // Validation functions
+  const validateForm = () => {
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.title.trim()) {
+      errors.title = 'Please fill in this field.';
+    }
+    
+    if (!formData.location.trim()) {
+      errors.location = 'Please fill in this field.';
+    }
+    
+    if (!formData.description.trim()) {
+      errors.description = 'Please fill in this field.';
+    }
+    
+    if (formData.endDate && formData.endDate < formData.startDate) {
+      errors.endDate = 'End date cannot be earlier than start date.';
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   useEffect(() => {
-    if (editingEvent && open) {
+    if (editingEvent) {
       setFormData({
-        title: editingEvent.title,
-        description: editingEvent.description || '',
-        startDate: editingEvent.date,
-        endDate: editingEvent.endDate || new Date(editingEvent.date.getTime() + 60 * 60 * 1000),
+        title: editingEvent.title || '',
+        type: editingEvent.type || 'Alumni Meetup',
+        startDate: editingEvent.date || new Date(),
+        endDate: editingEvent.endDate || undefined,
         location: editingEvent.location || '',
-        type: editingEvent.type || '',
-        customType: '',
-        eligibleBatches: [], // Would need to be populated from backend in real app
-        customUsers: [],
-        useCustomUsers: false,
-        audienceType: 'batches',
-        selectedPeople: [],
+        description: editingEvent.description || ''
       });
-      setCsvFile(null);
-      setCsvError('');
-    } else if (!editingEvent && open) {
-      // Reset form when creating new event
+    } else {
       setFormData({
         title: '',
-        description: '',
+        type: 'Alumni Meetup',
         startDate: new Date(),
-        endDate: new Date(new Date().getTime() + 60 * 60 * 1000),
+        endDate: undefined,
         location: '',
-        type: '',
-        customType: '',
-        eligibleBatches: [],
-        customUsers: [],
-        useCustomUsers: false,
-        audienceType: 'batches',
-        selectedPeople: [],
+        description: ''
       });
-      setCsvFile(null);
-      setCsvError('');
     }
   }, [editingEvent, open]);
 
-  const handleInputChange = (field: keyof EventData, value: any) => {
-    setFormData(prev => {
-      const updated = {
+  const handleInputChange = (field: keyof EventData) => (
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | any
+  ) => {
+    const value = event.target.value;
+    setFormData(prev => ({
         ...prev,
         [field]: value
-      };
+    }));
+    
+    // Clear validation error for this field
+    if (validationErrors[field]) {
+      setValidationErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+  };
+
+  const handleDateChange = (field: 'startDate' | 'endDate') => (newDate: any) => {
+    if (newDate) {
+      const dateValue = newDate instanceof Date ? newDate : new Date(newDate.toDate());
+      setFormData(prev => ({
+        ...prev,
+        [field]: dateValue
+      }));
       
-      // If start date is changed, update end date to be at least 1 hour later
-      if (field === 'startDate' && value) {
-        const newStartDate = new Date(value);
-        const newEndDate = new Date(newStartDate.getTime() + 60 * 60 * 1000); // 1 hour later
-        if (newEndDate <= updated.endDate) {
-          updated.endDate = newEndDate;
-        }
-      }
-      
-      return updated;
-    });
-  };
-
-  const handleSelectAllBatches = (checked: boolean) => {
-    if (checked) {
-      setTempSelectedBatches(mockBatches.map(batch => batch.id));
-    } else {
-      setTempSelectedBatches([]);
-    }
-  };
-
-  const handleBatchSelectionChange = (batchId: string) => {
-    setTempSelectedBatches(prev => {
-      if (prev.includes(batchId)) {
-        return prev.filter(id => id !== batchId);
-      } else {
-        return [...prev, batchId];
-      }
-    });
-  };
-
-  const handleSaveBatchSelection = () => {
-    handleInputChange('eligibleBatches', tempSelectedBatches);
-    setBatchSelectionOpen(false);
-  };
-
-  const handleCancelBatchSelection = () => {
-    setTempSelectedBatches(formData.eligibleBatches);
-    setBatchSelectionOpen(false);
-  };
-
-  const openBatchSelection = () => {
-    setTempSelectedBatches(formData.eligibleBatches);
-    setBatchSelectionOpen(true);
-  };
-
-
-
-  const handlePeopleSelectionChange = (event: any, newValue: Person[]) => {
-    handleInputChange('selectedPeople', newValue);
-  };
-
-  const handleAudienceTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const audienceType = event.target.value as 'batches' | 'people' | 'custom';
-    handleInputChange('audienceType', audienceType);
-    
-    // Clear other selections when switching audience type
-    if (audienceType === 'batches') {
-      handleInputChange('selectedPeople', []);
-      handleInputChange('customUsers', []);
-      handleInputChange('useCustomUsers', false);
-      setCsvFile(null);
-      setCsvError('');
-    } else if (audienceType === 'people') {
-      handleInputChange('eligibleBatches', []);
-      handleInputChange('customUsers', []);
-      handleInputChange('useCustomUsers', false);
-      setCsvFile(null);
-      setCsvError('');
-    } else if (audienceType === 'custom') {
-      handleInputChange('eligibleBatches', []);
-      handleInputChange('selectedPeople', []);
-      handleInputChange('useCustomUsers', true);
-    }
-  };
-
-  const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setCsvError('');
-    
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      setCsvError('Please upload a valid CSV file');
-      return;
-    }
-
-    setCsvFile(file);
-    
-    // Parse CSV file
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const csvText = e.target?.result as string;
-        const lines = csvText.split('\n').filter(line => line.trim());
-        const emails: string[] = [];
-        
-        lines.forEach((line, index) => {
-          // Skip header row if it contains 'email'
-          if (index === 0 && line.toLowerCase().includes('email')) return;
-          
-          const columns = line.split(',').map(col => col.trim().replace(/"/g, ''));
-          // Find email in any column
-          const email = columns.find(col => col.includes('@'));
-          if (email && isValidEmail(email)) {
-            emails.push(email);
-          }
+      // Clear validation error for this field
+      if (validationErrors[field]) {
+        setValidationErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[field];
+          return newErrors;
         });
-        
-        if (emails.length === 0) {
-          setCsvError('No valid email addresses found in the CSV file');
-          setCsvFile(null);
-          return;
-        }
-        
-        handleInputChange('customUsers', emails);
-        setCsvError('');
-      } catch (error) {
-        setCsvError('Error parsing CSV file. Please check the format.');
-        setCsvFile(null);
       }
-    };
-    
-    reader.readAsText(file);
-  };
-
-  const isValidEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  };
-
-  const handleRemoveCsv = () => {
-    setCsvFile(null);
-    setCsvError('');
-    handleInputChange('customUsers', []);
-  };
-
-  const downloadSampleCsv = () => {
-    const sampleData = [
-      ['Email'],
-      ['john.doe@example.com'],
-      ['jane.smith@example.com'],
-      ['alice.johnson@example.com'],
-      ['bob.wilson@example.com']
-    ];
-    
-    const csvContent = sampleData.map(row => row.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'sample_emails.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    }
   };
 
   const handleSubmit = () => {
-    // Validate required fields
-    if (!formData.title || !formData.description || !formData.location || !formData.type) {
-      alert('Please fill in all required fields');
-      return;
+    if (validateForm()) {
+      onSubmit(formData);
     }
-
-    // Past date and time validation
-    const now = new Date();
-    const eventDate = new Date(formData.startDate);
-    
-    if (eventDate <= now) {
-      alert('Cannot create events for past dates and times. Please select a future date and time.');
-      return;
-    }
-
-    if (formData.type === 'Other' && !formData.customType) {
-      alert('Please specify the custom event type');
-      return;
-    }
-
-    if (formData.audienceType === 'batches' && formData.eligibleBatches.length === 0) {
-      alert('Please select at least one eligible batch');
-      return;
-    }
-
-    if (formData.audienceType === 'people' && formData.selectedPeople.length === 0) {
-      alert('Please select at least one person');
-      return;
-    }
-
-    if (formData.audienceType === 'custom' && formData.customUsers.filter(email => email.trim()).length === 0) {
-      alert('Please add at least one custom user email');
-      return;
-    }
-
-    // Validate that end date is greater than start date
-    if (formData.endDate <= formData.startDate) {
-      alert('End date must be greater than start date');
-      return;
-    }
-
-    onSubmit(formData);
-    onClose();
-    // Form will be reset via useEffect when modal closes
   };
 
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ 
-        backgroundColor: '#4c064c', 
-        color: 'white',
-        fontWeight: 'bold',
-        fontSize: '1.25rem'
-      }}>
-        {editingEvent ? 'Edit Event' : 'Create New Event'}
-      </DialogTitle>
-      <DialogContent sx={{ pt: 3, backgroundColor: '#faf6fa' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
-          <TextField
-            label="Event Title"
-            value={formData.title}
-            onChange={(e) => handleInputChange('title', e.target.value)}
-            fullWidth
-            required
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '&:hover fieldset': {
-                  borderColor: '#4c064c',
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
-                },
-              },
-            }}
-          />
-          
-          <TextField
-            label="Description"
-            value={formData.description}
-            onChange={(e) => handleInputChange('description', e.target.value)}
-            fullWidth
-            multiline
-            rows={4}
-            required
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '&:hover fieldset': {
-                  borderColor: '#4c064c',
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: '#4c064c',
-                },
-              },
-            }}
-          />
+  const handleClose = () => {
+    setFormData({
+      title: '',
+      type: 'Alumni Meetup',
+      startDate: new Date(),
+      endDate: undefined,
+      location: '',
+      description: ''
+    });
+    setIsAllDay(false);
+    setValidationErrors({});
+    onClose();
+  };
 
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+  const isFormValid = formData.title && formData.startDate && formData.location && formData.description && 
+    (!formData.endDate || formData.endDate >= formData.startDate);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="md"
+      fullWidth
+      PaperProps={{
+        sx: {
+          backgroundColor: '#1a1a1a',
+          border: '1px solid #404040',
+          borderRadius: 2,
+        },
+      }}
+    >
+      <DialogTitle sx={{ 
+        color: '#ffffff !important', 
+        borderBottom: '1px solid #404040',
+        pb: 2,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        fontSize: '1.25rem',
+        fontWeight: 600,
+        '& .MuiDialogTitle-root': {
+          color: '#ffffff !important'
+        }
+      }}>
+        <EventIcon sx={{ color: '#4c064c' }} />
+        Create New Event
+        <IconButton
+          onClick={handleClose}
+          sx={{ 
+            ml: 'auto', 
+            color: '#ffffff',
+            '&:hover': {
+              backgroundColor: 'rgba(255, 255, 255, 0.1)'
+            }
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      
+      <Typography sx={{ 
+        color: '#a0a0a0', 
+        px: 3, 
+        pt: 1, 
+        pb: 2,
+        fontSize: '0.9rem'
+      }}>
+        Fill in the details to create your event
+      </Typography>
+
+      <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <Grid container spacing={3}>
+            {/* Event Title */}
+            <Grid item xs={12}>
+          <TextField
+                fullWidth
+                label="Event title"
+            value={formData.title}
+                onChange={handleInputChange('title')}
+                placeholder="Enter event title"
+            required
+                error={!!validationErrors.title}
+                helperText={validationErrors.title || ""}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                    backgroundColor: '#2d2d2d',
+                    '& fieldset': {
+                      borderColor: '#404040',
+                    },
+                '&:hover fieldset': {
+                      borderColor: '#666666',
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: '#4c064c',
+                },
+              },
+                  '& .MuiInputLabel-root': {
+                    color: '#a0a0a0',
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color: '#4c064c',
+                  },
+                  '& .MuiOutlinedInput-input': {
+                    color: '#ffffff',
+                  },
+                  '& .MuiFormHelperText-root': {
+                    color: '#ff6b6b',
+                  }
+                }}
+              />
+            </Grid>
+
+            {/* Event Type */}
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth>
+                <InputLabel sx={{ color: '#4c064c' }}>Event Type</InputLabel>
+                <Select
+                  value={formData.type}
+                  onChange={handleInputChange('type')}
+                  label="Event Type"
+                  sx={{
+                    backgroundColor: '#2d2d2d',
+                    color: '#ffffff',
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#4c064c',
+                      borderWidth: '2px',
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#4c064c',
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#4c064c',
+                    },
+                    '& .MuiSvgIcon-root': {
+                      color: '#ffffff',
+                    }
+                  }}
+                  MenuProps={{
+                    PaperProps: {
+                      sx: {
+                        backgroundColor: '#ffffff',
+                        '& .MuiMenuItem-root': {
+                          color: '#000000',
+                          '&.Mui-selected': {
+                            backgroundColor: '#e3f2fd',
+                            color: '#666666',
+                          },
+                          '&:hover': {
+                            backgroundColor: '#f5f5f5',
+                          }
+                        }
+                      }
+                    }
+                  }}
+                >
+                  {EVENT_TYPES.map((type) => (
+                    <MenuItem key={type} value={type}>
+                      {type}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+
+            {/* Location */}
+            <Grid item xs={12} sm={6}>
+              <Autocomplete
+                freeSolo
+                options={locationSuggestions}
+                loading={locationLoading}
+                value={formData.location}
+                onInputChange={(event, newValue) => {
+                  setFormData(prev => ({ ...prev, location: newValue || '' }));
+                  if (newValue) {
+                    fetchLocationSuggestions(newValue);
+                  }
+                }}
+                renderInput={(params) => (
+          <TextField
+                    {...params}
+                    label="Location *"
+                    placeholder="Enter event location"
+            required
+            error={!!validationErrors.location}
+            helperText={validationErrors.location || ""}
+                    InputProps={{
+                      ...params.InputProps,
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LocationIcon sx={{ color: '#4c064c' }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <>
+                          {locationLoading ? <Typography>Loading...</Typography> : null}
+                          {params.InputProps.endAdornment}
+                        </>
+                      ),
+                    }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                        backgroundColor: '#2d2d2d',
+                        '& fieldset': {
+                          borderColor: '#404040',
+                        },
+                '&:hover fieldset': {
+                          borderColor: '#666666',
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: '#4c064c',
+                },
+              },
+                      '& .MuiInputLabel-root': {
+                        color: '#a0a0a0',
+                      },
+                      '& .MuiInputLabel-root.Mui-focused': {
+                        color: '#4c064c',
+                      },
+                      '& .MuiOutlinedInput-input': {
+                        color: '#ffffff',
+                      }
+                    }}
+                  />
+                )}
+                PaperComponent={({ children, ...other }) => (
+                  <div {...other} style={{ 
+                    backgroundColor: '#ffffff',
+                    color: '#000000',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '4px',
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                  }}>
+                    {children}
+                  </div>
+                )}
+                renderOption={(props, option) => (
+                  <li {...props} style={{ 
+                    color: '#000000',
+                    padding: '8px 16px'
+                  }}>
+                    {option}
+                  </li>
+                )}
+              />
+            </Grid>
+
+            {/* All Day Toggle */}
+            <Grid item xs={12}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isAllDay}
+                    onChange={(e) => setIsAllDay(e.target.checked)}
+                    sx={{
+                      '& .MuiSwitch-switchBase.Mui-checked': {
+                        color: '#4c064c'
+                      },
+                      '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                        backgroundColor: '#4c064c'
+                      }
+                    }}
+                  />
+                }
+                label="All Day Event"
+                sx={{ color: '#ffffff' }}
+              />
+            </Grid>
+
+            {/* Start Date/Time */}
+            <Grid item xs={12} sm={6}>
               <DateTimePicker
                 label="Start Date & Time"
                 value={formData.startDate}
-                onChange={(newValue) => handleInputChange('startDate', newValue)}
-                minDate={new Date()}
-                sx={{ flex: 1 }}
-                slotProps={{
-                  textField: {
-                    helperText: "Event start date and time (future dates only)",
-                    sx: {
+                onChange={handleDateChange('startDate')}
+                sx={{
+                  width: '100%',
                       '& .MuiOutlinedInput-root': {
+                    backgroundColor: '#2d2d2d',
+                    '& fieldset': {
+                      borderColor: '#404040',
+                    },
                         '&:hover fieldset': {
-                          borderColor: '#4c064c',
+                      borderColor: '#666666',
                         },
                         '&.Mui-focused fieldset': {
                           borderColor: '#4c064c',
                         },
                       },
+                  '& .MuiInputLabel-root': {
+                    color: '#a0a0a0',
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color: '#4c064c',
+                  },
+                  '& .MuiOutlinedInput-input': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiInputBase-input': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiInputBase-inputAdornedEnd': {
+                    color: '#ffffff !important',
+                  }
+                }}
+                slotProps={{
+                  textField: {
+                    InputProps: {
+                      style: { color: '#ffffff' }
                     }
                   }
                 }}
               />
+            </Grid>
+
+            {/* End Date/Time */}
+            <Grid item xs={12} sm={6}>
               <DateTimePicker
                 label="End Date & Time"
                 value={formData.endDate}
-                onChange={(newValue) => handleInputChange('endDate', newValue)}
-                minDate={formData.startDate > new Date() ? formData.startDate : new Date()}
-                sx={{ flex: 1 }}
+                onChange={handleDateChange('endDate')}
+                sx={{
+                  width: '100%',
+                  '& .MuiOutlinedInput-root': {
+                    backgroundColor: '#2d2d2d',
+                    '& fieldset': {
+                      borderColor: validationErrors.endDate ? '#ff6b6b' : '#404040',
+                    },
+                    '&:hover fieldset': {
+                      borderColor: '#666666',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#4c064c',
+                    },
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: '#a0a0a0',
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color: '#4c064c',
+                  },
+                  '& .MuiOutlinedInput-input': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiInputBase-input': {
+                    color: '#ffffff !important',
+                  },
+                  '& .MuiInputBase-inputAdornedEnd': {
+                    color: '#ffffff !important',
+                  }
+                }}
                 slotProps={{
                   textField: {
-                    helperText: "Must be after start date",
-                    error: formData.endDate <= formData.startDate,
-                    sx: {
-                      '& .MuiOutlinedInput-root': {
-                        '&:hover fieldset': {
-                          borderColor: formData.endDate <= formData.startDate ? '#d32f2f' : '#4c064c',
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: formData.endDate <= formData.startDate ? '#d32f2f' : '#4c064c',
-                        },
-                      },
-                    }
+                    InputProps: {
+                      style: { color: '#ffffff' }
+                    },
+                    error: !!validationErrors.endDate,
+                    helperText: validationErrors.endDate || ""
                   }
                 }}
               />
-            </LocalizationProvider>
-          </Box>
+            </Grid>
 
+            {/* Description */}
+            <Grid item xs={12}>
           <TextField
-            label="Location"
-            value={formData.location}
-            onChange={(e) => handleInputChange('location', e.target.value)}
             fullWidth
+                multiline
+                rows={4}
+                label="Event Description *"
+                value={formData.description}
+                onChange={handleInputChange('description')}
+                placeholder="Describe your event in detail..."
             required
+                error={!!validationErrors.description}
+                helperText={validationErrors.description || ""}
             sx={{
               '& .MuiOutlinedInput-root': {
+                    backgroundColor: '#2d2d2d',
+                    '& fieldset': {
+                      borderColor: '#404040',
+                    },
                 '&:hover fieldset': {
-                  borderColor: '#4c064c',
+                      borderColor: '#666666',
                 },
                 '&.Mui-focused fieldset': {
                   borderColor: '#4c064c',
                 },
               },
-            }}
-          />
-
-          <FormControl fullWidth required>
-            <InputLabel>Event Type</InputLabel>
-            <Select
-              value={formData.type}
-              label="Event Type"
-              onChange={(e: SelectChangeEvent) => handleInputChange('type', e.target.value)}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  '&:hover fieldset': {
-                    borderColor: '#4c064c',
+                  '& .MuiInputLabel-root': {
+                    color: '#a0a0a0',
                   },
-                  '&.Mui-focused fieldset': {
-                    borderColor: '#4c064c',
-                  },
-                },
-              }}
-            >
-              {eventTypes.map((type) => (
-                <MenuItem key={type} value={type}>
-                  {type}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          {formData.type === 'Other' && (
-            <TextField
-              label="Custom Event Type"
-              value={formData.customType}
-              onChange={(e) => handleInputChange('customType', e.target.value)}
-              fullWidth
-              required
-              helperText="Please specify the custom event type"
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  '&:hover fieldset': {
-                    borderColor: '#4c064c',
-                  },
-                  '&.Mui-focused fieldset': {
-                    borderColor: '#4c064c',
-                  },
-                },
-              }}
-            />
-          )}
-
-          {/* Audience Selection */}
-          <Box>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold', color: '#4c064c' }}>
-              Select Audience
-            </Typography>
-            
-            <FormControl component="fieldset" sx={{ mb: 3 }}>
-              <RadioGroup
-                value={formData.audienceType}
-                onChange={handleAudienceTypeChange}
-                sx={{ gap: 1 }}
-              >
-                <FormControlLabel
-                  value="batches"
-                  control={<Radio sx={{ color: '#4c064c', '&.Mui-checked': { color: '#4c064c' } }} />}
-                  label="Send to specific batches"
-                />
-                <FormControlLabel
-                  value="people"
-                  control={<Radio sx={{ color: '#4c064c', '&.Mui-checked': { color: '#4c064c' } }} />}
-                  label="Send to specific people"
-                />
-                <FormControlLabel
-                  value="custom"
-                  control={<Radio sx={{ color: '#4c064c', '&.Mui-checked': { color: '#4c064c' } }} />}
-                  label="Send to custom email list"
-                />
-              </RadioGroup>
-            </FormControl>
-
-            {formData.audienceType === 'batches' && (
-              // Batch Selection Section
-              <Box>
-                <Button
-                  variant="outlined"
-                  onClick={openBatchSelection}
-                  fullWidth
-                  sx={{
-                    borderColor: '#4c064c',
+                  '& .MuiInputLabel-root.Mui-focused': {
                     color: '#4c064c',
-                    '&:hover': { borderColor: '#6a0d6a', backgroundColor: '#f3e6f7' },
-                    justifyContent: 'flex-start',
-                    py: 1.5,
-                  }}
-                >
-                  {formData.eligibleBatches.length === 0 
-                    ? 'Select Eligible Batches' 
-                    : `${formData.eligibleBatches.length} batch(es) selected`
+                  },
+                  '& .MuiOutlinedInput-input': {
+                    color: '#ffffff',
+                  },
+                  '& .MuiFormHelperText-root': {
+                    color: '#ff6b6b',
                   }
-                </Button>
-                
-                {formData.eligibleBatches.length > 0 && (
-                  <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {formData.eligibleBatches.map((value) => {
-                      const batch = mockBatches.find(b => b.id === value);
-                      return (
-                        <Chip key={value} label={batch?.name || value} size="small" />
-                      );
-                    })}
-                  </Box>
-                )}
-
-                {/* Batch Selection Dialog */}
-                <Dialog
-                  open={batchSelectionOpen}
-                  onClose={handleCancelBatchSelection}
-                  maxWidth="sm"
-                  fullWidth
-                >
-                  <DialogTitle sx={{ backgroundColor: '#4c064c', color: 'white' }}>
-                    Select Eligible Batches
-                  </DialogTitle>
-                  <DialogContent sx={{ pt: 2 }}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={tempSelectedBatches.length === mockBatches.length}
-                          indeterminate={tempSelectedBatches.length > 0 && tempSelectedBatches.length < mockBatches.length}
-                          onChange={(e) => handleSelectAllBatches(e.target.checked)}
-                          sx={{ color: '#4c064c', '&.Mui-checked': { color: '#4c064c' } }}
-                        />
-                      }
-                      label="Select All Batches"
-                      sx={{ mb: 1, fontWeight: 'bold' }}
-                    />
-                    <Divider sx={{ mb: 2 }} />
-                    
-                    <Box sx={{ maxHeight: 300, overflow: 'auto' }}>
-                      {mockBatches.map((batch) => (
-                        <FormControlLabel
-                          key={batch.id}
-                          control={
-                            <Checkbox
-                              checked={tempSelectedBatches.includes(batch.id)}
-                              onChange={() => handleBatchSelectionChange(batch.id)}
-                              sx={{ color: '#4c064c', '&.Mui-checked': { color: '#4c064c' } }}
-                            />
-                          }
-                          label={batch.name}
-                          sx={{ display: 'block', mb: 0.5 }}
-                        />
-                      ))}
-                    </Box>
-                  </DialogContent>
-                  <DialogActions>
-                    <Button onClick={handleCancelBatchSelection} sx={{ color: '#666' }}>
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={handleSaveBatchSelection} 
-                      variant="contained"
-                      sx={{ backgroundColor: '#4c064c', '&:hover': { backgroundColor: '#6a0d6a' } }}
-                    >
-                      Save Selection
-                    </Button>
-                  </DialogActions>
-                </Dialog>
-              </Box>
-            )}
-
-            {formData.audienceType === 'people' && (
-              // People Selection Section
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>
-                  Select People
-                </Typography>
-                
-                <Autocomplete
-                  multiple
-                  options={mockPeople}
-                  value={formData.selectedPeople}
-                  onChange={handlePeopleSelectionChange}
-                  getOptionLabel={(option) => option.name}
-                  renderOption={(props, option) => (
-                    <Box component="li" {...props} sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
-                      <Avatar sx={{ width: 32, height: 32, bgcolor: '#4c064c', fontSize: '0.875rem' }}>
-                        {option.name.charAt(0)}
-                      </Avatar>
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                          {option.name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem' }}>
-                          {option.batch} • {option.email}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  )}
-                  renderTags={(value, getTagProps) =>
-                    value.map((option, index) => {
-                      const { key, ...chipProps } = getTagProps({ index });
-                      return (
-                        <Chip
-                          key={option.id}
-                          label={option.name}
-                          {...chipProps}
-                          size="small"
-                          sx={{
-                            backgroundColor: '#e6c6f7',
-                            color: '#4c064c',
-                            '& .MuiChip-deleteIcon': {
-                              color: '#4c064c',
-                            },
-                          }}
-                        />
-                      );
-                    })
-                  }
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Search and select people..."
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          '&:hover fieldset': { borderColor: '#4c064c' },
-                          '&.Mui-focused fieldset': { borderColor: '#4c064c' },
-                        },
-                      }}
-                    />
-                  )}
-                  PaperComponent={(props) => (
-                    <Paper {...props} sx={{ boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
-                  )}
-                />
-                
-                {formData.selectedPeople.length > 0 && (
-                  <Typography variant="body2" sx={{ mt: 1, color: '#666' }}>
-                    {formData.selectedPeople.length} {formData.selectedPeople.length === 1 ? 'person' : 'people'} selected
-                  </Typography>
-                )}
-              </Box>
-            )}
-
-            {formData.audienceType === 'custom' && (
-              // CSV Upload Section
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 3 }}>
-                  Bulk Email Upload
-                </Typography>
-                
-                {/* CSV Upload Area */}
-                <Box sx={{ mb: 3 }}>
-                  <input
-                    type="file"
-                    accept=".csv"
-                    onChange={handleCsvUpload}
-                    style={{ display: 'none' }}
-                    id="csv-upload-input"
-                  />
-                  <label htmlFor="csv-upload-input">
-                    <Paper
-                      sx={{
-                        border: '2px dashed #ccc',
-                        borderRadius: 2,
-                        p: 4,
-                        textAlign: 'center',
-                        cursor: 'pointer',
-                        backgroundColor: '#fafafa',
-                        transition: 'all 0.2s ease',
-                        '&:hover': {
-                          borderColor: '#4c064c',
-                          backgroundColor: '#f3e6f7',
-                        },
-                        ...(csvFile && {
-                          borderColor: '#4caf50',
-                          backgroundColor: '#e8f5e8',
-                        }),
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                        <Box
-                          sx={{
-                            width: 64,
-                            height: 64,
-                            borderRadius: 1,
-                            backgroundColor: csvFile ? '#4caf50' : '#6c757d',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                          }}
-                        >
-                          {csvFile ? (
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography sx={{ fontSize: '2rem', fontWeight: 'bold' }}>✓</Typography>
-                            </Box>
-                          ) : (
-                            <AddIcon sx={{ fontSize: '2rem' }} />
-                          )}
-                        </Box>
-                        <Typography
-                          variant="h6"
-                          sx={{
-                            fontWeight: 'bold',
-                            color: csvFile ? '#4caf50' : '#6c757d',
-                            letterSpacing: '0.1em',
-                            fontSize: '1.2rem',
-                          }}
-                        >
-                          {csvFile ? `UPLOADED: ${csvFile.name}` : 'UPLOAD A SINGLE BULK CSV'}
-                        </Typography>
-                        {csvFile && (
-                          <IconButton
-                            onClick={(e) => {
-                              e.preventDefault();
-                              handleRemoveCsv();
-                            }}
-                            sx={{
-                              color: '#666',
-                              '&:hover': { color: '#d32f2f', backgroundColor: '#ffebee' },
-                            }}
-                          >
-                            <CloseIcon />
-                          </IconButton>
-                        )}
-                      </Box>
-                    </Paper>
-                  </label>
-                </Box>
-
-                {/* Download Sample CSV */}
-                <Box sx={{ textAlign: 'center', mb: 3 }}>
-                  <Button
-                    onClick={downloadSampleCsv}
-                    startIcon={<DownloadIcon />}
-                    sx={{
-                      color: '#4c064c',
-                      textTransform: 'none',
-                      fontSize: '1rem',
-                      fontWeight: 'bold',
-                      letterSpacing: '0.05em',
-                      '&:hover': {
-                        backgroundColor: '#f3e6f7',
-                      },
-                    }}
-                  >
-                    DOWNLOAD A SAMPLE CSV [-]
-                  </Button>
-                </Box>
-
-                {/* Error Display */}
-                {csvError && (
-                  <Alert severity="error" sx={{ mb: 3 }}>
-                    {csvError}
-                  </Alert>
-                )}
-
-                {/* Uploaded Emails Display */}
-                {formData.customUsers.length > 0 && (
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 2, color: '#4c064c' }}>
-                      Uploaded Emails ({formData.customUsers.length}):
-                    </Typography>
-                    <Box
-                      sx={{
-                        maxHeight: 200,
-                        overflow: 'auto',
-                        border: '1px solid #e0e0e0',
-                        borderRadius: 1,
-                        p: 2,
-                        backgroundColor: '#fafafa',
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                        {formData.customUsers.map((email, index) => (
-                          <Chip
-                            key={index}
-                            label={email}
-                            size="small"
-                            sx={{
-                              backgroundColor: '#e6c6f7',
-                              color: '#4c064c',
-                              fontSize: '0.75rem',
-                            }}
-                          />
-                        ))}
-                      </Box>
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-            )}
-          </Box>
-        </Box>
+                }}
+              />
+            </Grid>
+          </Grid>
+        </LocalizationProvider>
       </DialogContent>
-      <DialogActions sx={{ p: 3, backgroundColor: '#faf6fa' }}>
-        <Button onClick={onClose} variant="outlined" sx={{ borderColor: '#4c064c', color: '#4c064c' }}>
+
+      <DialogActions sx={{ p: 3, pt: 0, gap: 2, backgroundColor: '#1a1a1a' }}>
+                  <Button
+          onClick={handleClose} 
+          variant="outlined"
+                    sx={{
+            borderColor: '#404040',
+            color: '#ffffff',
+            backgroundColor: '#2d2d2d',
+                      textTransform: 'none',
+            fontWeight: 600,
+            px: 3,
+            py: 1,
+            borderRadius: '8px',
+                      '&:hover': {
+              borderColor: '#666666',
+              backgroundColor: '#3a3a3a'
+            }
+          }}
+        >
           Cancel
         </Button>
         <Button 
           onClick={handleSubmit} 
           variant="contained"
+          disabled={!isFormValid}
           sx={{ 
-            backgroundColor: '#4c064c',
-            '&:hover': { backgroundColor: '#6a0d6a' },
+            backgroundColor: '#404040',
+            color: '#666666',
             textTransform: 'none',
-            fontWeight: 'bold',
+            fontWeight: 600,
             px: 3,
+            py: 1,
+            borderRadius: '8px',
+            '&:hover': {
+              backgroundColor: '#4c064c',
+              color: '#ffffff'
+            },
+            '&:disabled': {
+              backgroundColor: '#404040',
+              color: '#666666'
+            }
           }}
         >
-          {editingEvent ? 'Update Event' : 'Post Event'}
+          Create Event
         </Button>
       </DialogActions>
     </Dialog>
   );
-};
-
-export default EventCreateModal; 
+}

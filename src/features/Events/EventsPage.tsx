@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -42,40 +42,38 @@ import EventCreateModal, { EventData } from './EventCreateModal';
 import EventDetailModal from './EventDetailModal';
 
 const CalendarDay = styled(Box)(({ theme }) => ({
-  minHeight: 180, // Increased to accommodate more events with better spacing
-  height: 'auto', // Allow dynamic height based on content
-  border: '1px solid #e8e8e8',
+  minHeight: 180,
+  height: 'auto',
+  border: '1px solid #404040',
   padding: 8,
   cursor: 'pointer',
-  backgroundColor: '#ffffff',
+  backgroundColor: '#3a3a3a',
   transition: 'all 0.2s ease',
   position: 'relative',
   overflow: 'visible',
   zIndex: 1,
-  // Allow events to extend beyond this cell
   '& > *': {
     overflow: 'visible',
     position: 'relative',
   },
-  // Make sure absolutely positioned children can overflow
   '&:has([style*="position: absolute"])': {
     zIndex: 'auto',
   },
   '&:hover': {
-    backgroundColor: '#faf6fa',
-    borderColor: '#4c064c',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: '#666666',
     transform: 'translateY(-1px)',
-    boxShadow: '0 4px 12px rgba(76, 6, 76, 0.1)',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
     zIndex: 5,
   },
   '&.other-month': {
-    color: '#bdbdbd',
-    backgroundColor: '#fafafa',
+    color: '#666666',
+    backgroundColor: '#2a2a2a',
   },
   '&.today': {
     border: '2px solid #4c064c',
     borderRadius: '8px',
-    backgroundColor: '#f3e6f7',
+    backgroundColor: 'rgba(76, 6, 76, 0.15)',
     fontWeight: 'bold',
     '&::before': {
       content: '""',
@@ -91,11 +89,22 @@ const CalendarDay = styled(Box)(({ theme }) => ({
 }));
 
 const EventChip = styled(Chip)(({ theme }) => ({
-  margin: '2px 0',
+  backgroundColor: 'rgba(76, 6, 76, 0.2)',
+  color: '#ffffff',
+  border: '1px solid rgba(76, 6, 76, 0.3)',
+  borderRadius: 8,
   fontSize: '0.75rem',
   height: 24,
+  margin: '2px 0',
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+  '&:hover': {
+    backgroundColor: 'rgba(76, 6, 76, 0.3)',
+    transform: 'scale(1.02)',
+  },
   '& .MuiChip-label': {
     padding: '0 8px',
+    fontWeight: 500,
   },
 }));
 
@@ -117,7 +126,7 @@ const EventsPage: React.FC = () => {
   // Mock current user - in real app, this would come from AuthContext
   const currentUser = 'john.doe@alumsphere.com'; // Mock current user email
   
-  const [currentDate, setCurrentDate] = useState(new Date()); // Current month and year
+  const [currentDate, setCurrentDate] = useState<Date | null>(null); // Current month and year
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [datePickerAnchor, setDatePickerAnchor] = useState<HTMLElement | null>(null);
@@ -156,6 +165,13 @@ const EventsPage: React.FC = () => {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
+  // Initialize currentDate on client side to avoid hydration mismatch
+  useEffect(() => {
+    if (!currentDate) {
+      setCurrentDate(new Date());
+    }
+  }, [currentDate]);
+
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -187,15 +203,19 @@ const EventsPage: React.FC = () => {
   };
 
   const isCurrentMonth = (date: Date) => {
-    return date.getMonth() === currentDate.getMonth();
+    return currentDate ? date.getMonth() === currentDate.getMonth() : false;
   };
 
   const handlePreviousMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+    if (currentDate) {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+    }
   };
 
   const handleNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+    if (currentDate) {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+    }
   };
 
   const handleDateChange = (newDate: Date | null) => {
@@ -265,7 +285,7 @@ const EventsPage: React.FC = () => {
     } else {
       // Create new event
     const newEvent: Event = {
-      id: Date.now().toString(),
+      id: `event-${Math.random().toString(36).substr(2, 9)}`,
       title: eventData.title,
       date: eventData.startDate,
       endDate: eventData.endDate,
@@ -312,6 +332,15 @@ const EventsPage: React.FC = () => {
       setSelectedEvent(prev => prev ? { ...prev, rsvp: rsvpStatus } : null);
     }
   };
+
+  // Don't render until currentDate is initialized
+  if (!currentDate) {
+    return (
+      <Box sx={{ p: 3, height: '100%', backgroundColor: '#1a1a1a', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Typography variant="h6" sx={{ color: '#ffffff' }}>Loading...</Typography>
+      </Box>
+    );
+  }
 
   const days = getDaysInMonth(currentDate);
   const weekDays = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -649,20 +678,20 @@ const EventsPage: React.FC = () => {
             top: topPosition,
             width: width,
             height: 22, // Slightly increased height for better readability
-            backgroundColor: isPast ? '#999' : '#4c064c',
-            color: 'white',
-            borderRadius: borderRadius,
-            padding: '0 8px',
-            margin: '1px 0', // Add small margin for visual separation
-            display: 'flex',
-            alignItems: 'center',
-            cursor: 'pointer',
-            fontSize: '0.7rem',
-            fontWeight: 'bold',
-            zIndex: 25 + laneIndex,
-            opacity: isPast ? 0.6 : 1,
-            // Add visual indicators for continuation
-            background: isPast ? '#999' : '#4c064c',
+             backgroundColor: isPast ? '#666666' : '#6a0d6a',
+             color: 'white',
+             borderRadius: borderRadius,
+             padding: '0 8px',
+             margin: '1px 0', // Add small margin for visual separation
+             display: 'flex',
+             alignItems: 'center',
+             cursor: 'pointer',
+             fontSize: '0.7rem',
+             fontWeight: 'bold',
+             zIndex: 25 + laneIndex,
+             opacity: isPast ? 0.6 : 1,
+             // Add visual indicators for continuation
+             background: isPast ? '#666666' : '#6a0d6a',
             // Add subtle border for middle segments (only for multi-day events)
             ...(!isSingleDay && !isStart && {
               borderLeft: '2px dashed rgba(255,255,255,0.3)',
@@ -670,11 +699,11 @@ const EventsPage: React.FC = () => {
             ...(!isSingleDay && !isEnd && {
               borderRight: '2px dashed rgba(255,255,255,0.3)',
             }),
-            '&:hover': {
-              background: isPast ? '#777' : '#6a0d6a',
-              transform: 'translateY(-1px)',
-              boxShadow: '0 2px 8px rgba(76, 6, 76, 0.3)',
-            },
+             '&:hover': {
+               background: isPast ? '#555555' : '#6a0d6a',
+               transform: 'translateY(-1px)',
+               boxShadow: '0 2px 8px rgba(139, 92, 246, 0.4)',
+             },
             transition: 'all 0.2s ease',
           }}
         >
@@ -705,10 +734,20 @@ const EventsPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3, height: '100%', backgroundColor: '#faf6fa' }}>
+    <Box sx={{ 
+      p: { xs: 2, md: 4 }, 
+      height: '100%', 
+      backgroundColor: '#1a1a1a',
+      minHeight: '100vh'
+    }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: '#4c064c' }}>
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        mb: 3
+      }}>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: '#ffffff' }}>
           EVENTS
         </Typography>
         <Box sx={{ display: 'flex', gap: 2 }}>
@@ -716,12 +755,12 @@ const EventsPage: React.FC = () => {
             variant="outlined"
             onClick={() => setMyEventsModalOpen(true)}
             sx={{ 
-              textTransform: 'none',
-              borderColor: '#4c064c',
-              color: '#4c064c',
+              color: '#ffffff', 
+              borderColor: '#404040',
+              backgroundColor: '#2d2d2d',
               '&:hover': {
-                borderColor: '#6a0d6a',
-                backgroundColor: '#f3e6f7',
+                borderColor: '#666666',
+                backgroundColor: '#3a3a3a'
               }
             }}
           >
@@ -729,13 +768,13 @@ const EventsPage: React.FC = () => {
           </Button>
           <Button
             variant="contained"
-            startIcon={<AddIcon />}
             onClick={handleCreateEvent}
+            startIcon={<AddIcon />}
             sx={{ 
               backgroundColor: '#4c064c',
-              '&:hover': { backgroundColor: '#6a0d6a' },
-              textTransform: 'none',
-              fontWeight: 'bold',
+              '&:hover': {
+                backgroundColor: '#6a0d6a'
+              }
             }}
           >
             Create an Event
@@ -744,83 +783,72 @@ const EventsPage: React.FC = () => {
       </Box>
 
       {/* Calendar Navigation */}
-      <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3 }}>
-        {/* Centered Month Navigation */}
-        <Box sx={{ 
-          position: 'absolute',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex', 
-          alignItems: 'center' 
-        }}>
-        <IconButton onClick={handlePreviousMonth} sx={{ color: '#4c064c' }}>
-          <ChevronLeftIcon />
-        </IconButton>
-          
-          <Box sx={{ mx: 3, textAlign: 'center' }}>
-            <Typography 
-              variant="h5" 
-              onClick={handleDatePickerOpen}
-              sx={{ 
-                fontWeight: 'bold',
-                color: '#4c064c',
-                fontSize: '1.5rem',
-                letterSpacing: '0.5px',
-                cursor: 'pointer',
-                padding: '8px 16px',
-                borderRadius: 2,
-                '&:hover': {
-                  backgroundColor: '#f3e6f7',
-                },
-                transition: 'background-color 0.2s ease',
-              }}
-            >
-              {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-        </Typography>
-          </Box>
-          
-        <IconButton onClick={handleNextMonth} sx={{ color: '#4c064c' }}>
-          <ChevronRightIcon />
-        </IconButton>
-        </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3 }}>
+        {/* Today Button */}
+        <Button
+          variant="outlined"
+          onClick={() => setCurrentDate(new Date())}
+          sx={{
+            borderColor: '#404040',
+            color: '#ffffff',
+            backgroundColor: '#2d2d2d',
+            textTransform: 'none',
+            fontWeight: 'bold',
+            px: 2,
+            py: 1,
+            borderRadius: 2,
+            marginRight: '10px !important',
+            '&:hover': {
+              borderColor: '#666666',
+              backgroundColor: '#3a3a3a',
+            },
+          }}
+        >
+          Today
+        </Button>
 
-        {/* Today Button - positioned just left of the navigation */}
-        <Box sx={{ 
-          position: 'absolute',
-          left: '50%',
-          transform: 'translateX(calc(-50% - 180px))', // Offset to the left of navigation
-          display: 'flex', 
-          alignItems: 'center' 
-        }}>
-          <Button
-            variant="outlined"
-            onClick={() => setCurrentDate(new Date())}
-            sx={{
-              borderColor: '#4c064c',
-              color: '#4c064c',
-              textTransform: 'none',
-              fontWeight: 'bold',
-              px: 2,
-              py: 1,
-              borderRadius: 2,
-              '&:hover': {
-                borderColor: '#6a0d6a',
-                backgroundColor: '#f3e6f7',
-              },
-            }}
-          >
-            Today
-          </Button>
+        {/* Month Navigation */}
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+         <IconButton onClick={handlePreviousMonth} sx={{ color: '#ffffff' }}>
+           <ChevronLeftIcon />
+         </IconButton>
+           
+           <Box sx={{ mx: 3, textAlign: 'center' }}>
+             <Typography 
+               variant="h5" 
+               onClick={handleDatePickerOpen}
+               sx={{ 
+                 fontWeight: 'bold',
+                 color: '#ffffff',
+                 fontSize: '1.5rem',
+                 letterSpacing: '0.5px',
+                 cursor: 'pointer',
+                 padding: '8px 16px',
+                 borderRadius: 2,
+                 '&:hover': {
+                   backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                   color: '#ffffff',
+                 },
+                 transition: 'all 0.2s ease',
+               }}
+             >
+               {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+         </Typography>
+           </Box>
+           
+         <IconButton onClick={handleNextMonth} sx={{ color: '#ffffff' }}>
+           <ChevronRightIcon />
+         </IconButton>
         </Box>
       </Box>
 
       {/* Calendar Grid */}
       <Paper elevation={0} sx={{ 
         p: 3, 
-        backgroundColor: '#ffffff', 
+        backgroundColor: '#2d2d2d', 
         borderRadius: 3,
-        border: '1px solid #e8e8e8',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+        border: '1px solid #404040',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
         overflow: 'visible',
       }}>
         {/* Week Days Header */}
@@ -830,12 +858,12 @@ const EventsPage: React.FC = () => {
               p: 1.5, 
               textAlign: 'center', 
               fontWeight: 'bold',
-              color: '#4c064c',
+              color: '#ffffff',
               fontSize: '0.875rem',
-              backgroundColor: '#f3e6f7',
+              backgroundColor: '#2d2d2d',
               borderRadius: 2,
               mx: 0.5,
-              border: '1px solid #e6c6f7',
+              border: '1px solid #404040',
             }}>
               {day}
             </Box>
@@ -880,13 +908,13 @@ const EventsPage: React.FC = () => {
                   zIndex: isExpanded ? 10 : 1,
                 }}
               >
-                <Box sx={{ 
-                  textAlign: 'center', 
-                  mb: 1,
-                  fontWeight: isTodayDate ? 'bold' : 'normal',
-                  color: isTodayDate ? '#4c064c' : isCurrentMonthDay ? '#333' : '#bdbdbd',
-                  fontSize: '0.9rem',
-                }}>
+                 <Box sx={{ 
+                   textAlign: 'center', 
+                   mb: 1,
+                   fontWeight: isTodayDate ? 'bold' : 'normal',
+                   color: isTodayDate ? '#4c064c' : isCurrentMonthDay ? '#ffffff' : '#666666',
+                   fontSize: '0.9rem',
+                 }}>
                   {day.getDate()}
                 </Box>
                 
@@ -906,20 +934,20 @@ const EventsPage: React.FC = () => {
                   </Box>
                 ) : (
                   // Expanded view showing all events
-                  <Box sx={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    backgroundColor: 'white',
-                    borderRadius: 2,
-                    boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
-                    padding: 2,
-                    zIndex: 20,
-                    minWidth: '280px',
-                    border: '1px solid #e0e0e0',
-                    overflow: 'visible',
-                  }}>
+                   <Box sx={{
+                     position: 'absolute',
+                     top: 0,
+                     left: 0,
+                     right: 0,
+                     backgroundColor: '#2d2d2d',
+                     borderRadius: 2,
+                     boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
+                     padding: 2,
+                     zIndex: 20,
+                     minWidth: '280px',
+                     border: '1px solid #404040',
+                     overflow: 'visible',
+                   }}>
                     {/* Close Button */}
                     <IconButton
                       onClick={(e) => {
@@ -940,27 +968,27 @@ const EventsPage: React.FC = () => {
                       <CloseIcon sx={{ fontSize: 16 }} />
                     </IconButton>
 
-                    {/* Date Header */}
-                    <Box sx={{ textAlign: 'center', mb: 2 }}>
-                      <Typography variant="h6" sx={{ 
-                        color: '#666', 
-                        fontSize: '0.8rem',
-                        fontWeight: 'bold',
-                        letterSpacing: '0.5px',
-                        textTransform: 'uppercase'
-                      }}>
-                        {day.toLocaleDateString('en-US', { weekday: 'short' })}
-                      </Typography>
-                      <Typography variant="h3" sx={{ 
-                        color: '#333',
-                        fontWeight: 'bold',
-                        fontSize: '2rem',
-                        lineHeight: 1,
-                        mt: 0.5
-                      }}>
-                        {day.getDate()}
-                      </Typography>
-                    </Box>
+                     {/* Date Header */}
+                     <Box sx={{ textAlign: 'center', mb: 2 }}>
+                       <Typography variant="h6" sx={{ 
+                         color: '#cccccc', 
+                         fontSize: '0.8rem',
+                         fontWeight: 'bold',
+                         letterSpacing: '0.5px',
+                         textTransform: 'uppercase'
+                       }}>
+                         {day.toLocaleDateString('en-US', { weekday: 'short' })}
+                       </Typography>
+                       <Typography variant="h3" sx={{ 
+                         color: '#ffffff',
+                         fontWeight: 'bold',
+                         fontSize: '2rem',
+                         lineHeight: 1,
+                         mt: 0.5
+                       }}>
+                         {day.getDate()}
+                       </Typography>
+                     </Box>
 
                     {/* Events List */}
                     <Box sx={{ 
@@ -982,11 +1010,11 @@ const EventsPage: React.FC = () => {
                               e.stopPropagation();
                               setExpandedDate(null);
                               handleEventClick(event);
-                            }}
-                            sx={{
-                              backgroundColor: '#4c064c',
-                              color: 'white',
-                              padding: isStart || !isMultiDay ? '10px 12px' : isEnd ? '10px 16px 10px 14px' : '10px 14px',
+                             }}
+                             sx={{
+                               backgroundColor: '#4c064c',
+                               color: 'white',
+                               padding: isStart || !isMultiDay ? '10px 12px' : isEnd ? '10px 16px 10px 14px' : '10px 14px',
                               cursor: 'pointer',
                               position: 'relative',
                               overflow: 'hidden',
@@ -1010,10 +1038,10 @@ const EventsPage: React.FC = () => {
                                 clipPath: 'inherit',
                                 pointerEvents: 'none',
                               } : {},
-                              '&:hover': {
-                                backgroundColor: '#6a0d6a',
-                                transform: 'translateY(-1px)',
-                              },
+                               '&:hover': {
+                                 backgroundColor: '#6a0d6a',
+                                 transform: 'translateY(-1px)',
+                               },
                               transition: 'all 0.2s ease',
                             }}
                           >
@@ -1162,7 +1190,7 @@ const EventsPage: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          backgroundColor: '#4c064c', 
+                         backgroundColor: '#4c064c',
           color: 'white',
           fontWeight: 'bold',
           fontSize: '1.25rem',
@@ -1185,13 +1213,13 @@ const EventsPage: React.FC = () => {
         </DialogTitle>
         <DialogContent sx={{ p: 3 }}>
           {getMyEvents().length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Typography variant="h6" sx={{ color: '#666', mb: 2 }}>
-                You haven't created any events yet
-              </Typography>
-              <Typography variant="body2" sx={{ color: '#999', mb: 3 }}>
-                Start creating events to build your community!
-              </Typography>
+             <Box sx={{ textAlign: 'center', py: 8 }}>
+               <Typography variant="h6" sx={{ color: '#cccccc', mb: 2 }}>
+                 You haven't created any events yet
+               </Typography>
+               <Typography variant="body2" sx={{ color: '#999999', mb: 3 }}>
+                 Start creating events to build your community!
+               </Typography>
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
@@ -1219,14 +1247,14 @@ const EventsPage: React.FC = () => {
                       sx={{
                         borderRadius: 2,
                         mb: 1,
-                        backgroundColor: isPast ? '#f5f5f5' : '#faf6fa',
-                        border: `1px solid ${isPast ? '#ddd' : '#e6c6f7'}`,
+                         backgroundColor: isPast ? '#2a2a2a' : '#3a3a3a',
+                         border: `1px solid ${isPast ? '#404040' : 'rgba(107, 70, 193, 0.2)'}`,
                         cursor: 'pointer',
                         opacity: isPast ? 0.7 : 1,
                         '&:hover': {
-                          backgroundColor: isPast ? '#eeeeee' : '#f3e6f7',
+                          backgroundColor: isPast ? '#333333' : 'rgba(107, 70, 193, 0.1)',
                           transform: 'translateY(-1px)',
-                          boxShadow: '0 4px 12px rgba(76, 6, 76, 0.1)',
+                          boxShadow: '0 4px 12px rgba(107, 70, 193, 0.2)',
                         },
                         transition: 'all 0.2s ease',
                       }}
@@ -1254,11 +1282,11 @@ const EventsPage: React.FC = () => {
                           {event.rsvp === 'attending' && (
                             <StarIcon sx={{ fontSize: 16, color: '#ffd700' }} />
                           )}
-                          <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#4c064c' }}>
+                           <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#4c064c' }}>
                             {event.title}
                           </Typography>
                         </Box>
-                        <Typography variant="body2" sx={{ color: '#666', mb: 0.5 }}>
+                        <Typography variant="body2" sx={{ color: '#cccccc', mb: 0.5 }}>
                           {event.date.toLocaleDateString('en-US', { 
                             weekday: 'long',
                             year: 'numeric', 
@@ -1277,7 +1305,7 @@ const EventsPage: React.FC = () => {
                             })}</>
                           )}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#666' }}>
+                        <Typography variant="body2" sx={{ color: '#cccccc' }}>
                           📍 {event.location}
                         </Typography>
                       </Box>
@@ -1285,9 +1313,9 @@ const EventsPage: React.FC = () => {
                         <Chip 
                           label={event.type || 'Event'} 
                           size="small" 
-                          sx={{ 
-                            backgroundColor: isPast ? '#e0e0e0' : '#e6c6f7', 
-                            color: isPast ? '#666' : '#4c064c',
+                           sx={{ 
+                             backgroundColor: isPast ? '#404040' : 'rgba(139, 92, 246, 0.2)', 
+                             color: isPast ? '#cccccc' : '#4c064c',
                             fontWeight: 'bold',
                           }} 
                         />
@@ -1303,9 +1331,9 @@ const EventsPage: React.FC = () => {
                             }} 
                           />
                         )}
-                        <Typography variant="caption" sx={{ color: '#999' }}>
-                          Created by you
-                        </Typography>
+                         <Typography variant="caption" sx={{ color: '#999999' }}>
+                           Created by you
+                         </Typography>
                       </Box>
                     </Box>
                   </ListItem>
@@ -1347,7 +1375,7 @@ const EventsPage: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          backgroundColor: '#4c064c', 
+                         backgroundColor: '#4c064c',
           color: 'white',
           fontWeight: 'bold',
           fontSize: '1.25rem',
@@ -1500,12 +1528,12 @@ const EventsPage: React.FC = () => {
               {pickerView === 'year' && (
                 <YearCalendar
                   value={currentDate}
-                  onChange={(newDate) => {
-                    if (newDate) {
-                      setCurrentDate(newDate);
-                      setPickerView('month'); // Auto-switch to month after selecting year
-                    }
-                  }}
+                   onChange={(newDate) => {
+                     if (newDate) {
+                       setCurrentDate(newDate instanceof Date ? newDate : new Date(newDate.toDate()));
+                       setPickerView('month'); // Auto-switch to month after selecting year
+                     }
+                   }}
                   sx={{
                     '& .MuiYearCalendar-root': {
                       width: '100%',
@@ -1526,12 +1554,12 @@ const EventsPage: React.FC = () => {
               {pickerView === 'month' && (
                 <MonthCalendar
                   value={currentDate}
-                  onChange={(newDate) => {
-                    if (newDate) {
-                      setCurrentDate(newDate);
-                      handleDatePickerClose(); // Close after selecting month
-                    }
-                  }}
+                   onChange={(newDate) => {
+                     if (newDate) {
+                       setCurrentDate(newDate instanceof Date ? newDate : new Date(newDate.toDate()));
+                       handleDatePickerClose(); // Close after selecting month
+                     }
+                   }}
                   sx={{
                     '& .MuiMonthCalendar-root': {
                       width: '100%',
