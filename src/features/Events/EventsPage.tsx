@@ -59,13 +59,7 @@ const CalendarDay = styled(Box)(({ theme }) => ({
   '&:has([style*="position: absolute"])': {
     zIndex: 'auto',
   },
-  '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderColor: '#666666',
-    transform: 'translateY(-1px)',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
-    zIndex: 5,
-  },
+  // Hover styles are now handled in the component's sx prop
   '&.other-month': {
     color: '#666666',
     backgroundColor: '#2a2a2a',
@@ -1032,12 +1026,12 @@ const EventsPage: React.FC = () => {
                 onClick={() => handleDayClick(day, dayEvents)}
                 sx={{
                   cursor: dayEvents.length > 0 ? 'pointer' : 'default',
-                  '&:hover': dayEvents.length > 0 ? {
-                    backgroundColor: '#f3e6f7',
+                  '&:hover': dayEvents.length > 0 && !isExpanded ? {
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
                   } : {},
                   transition: 'background-color 0.2s ease',
                   position: 'relative',
-                  zIndex: isExpanded ? 10 : 1,
+                  zIndex: isExpanded ? 9998 : 1,
                 }}
               >
                  <Box sx={{ 
@@ -1075,7 +1069,7 @@ const EventsPage: React.FC = () => {
                      borderRadius: 2,
                      boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
                      padding: 2,
-                     zIndex: 20,
+                     zIndex: 9999,
                      minWidth: '280px',
                      border: '1px solid #404040',
                      overflow: 'visible',
