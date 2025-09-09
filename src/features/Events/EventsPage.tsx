@@ -59,13 +59,7 @@ const CalendarDay = styled(Box)(({ theme }) => ({
   '&:has([style*="position: absolute"])': {
     zIndex: 'auto',
   },
-  '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderColor: '#666666',
-    transform: 'translateY(-1px)',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
-    zIndex: 5,
-  },
+  // Hover styles are now handled in the component's sx prop
   '&.other-month': {
     color: '#666666',
     backgroundColor: '#2a2a2a',
@@ -565,9 +559,75 @@ const EventsPage: React.FC = () => {
 
     // Enhanced lane management with day-specific tracking
     const occupiedLanes: { [dayKey: string]: number[] } = {}; // Track occupied lanes per day
+    const hiddenEventsCount: { [dayKey: string]: number } = {}; // Track hidden events per day
     const maxLanesPerDay = 4; // Reasonable limit to prevent events going off-screen
+    const actualMaxDisplayed = 3; // Show only 3 events, reserve 4th lane for "+ x more"
 
-    return eventSegments.map((segment) => {
+    // First pass: determine which events are visible and count hidden ones
+    const visibleSegments: Array<typeof eventSegments[0] & { shouldShow: boolean }> = [];
+    
+    eventSegments.forEach((segment) => {
+      const { rowIndex, startCol, endCol } = segment;
+      const isSingleDay = getEventSpanDays(segment.event) === 1;
+      
+      let shouldShow = true;
+      
+      if (isSingleDay) {
+        const dayKey = `${rowIndex}-${startCol}`;
+        if (!occupiedLanes[dayKey]) {
+          occupiedLanes[dayKey] = [];
+          hiddenEventsCount[dayKey] = 0;
+        }
+        
+        if (occupiedLanes[dayKey].length >= actualMaxDisplayed) {
+          shouldShow = false;
+          hiddenEventsCount[dayKey]++;
+        } else {
+          occupiedLanes[dayKey].push(occupiedLanes[dayKey].length);
+        }
+      } else {
+        // For multi-day events, check if they can fit in all spanned days
+        let canFit = true;
+        for (let col = startCol; col <= endCol; col++) {
+          const dayKey = `${rowIndex}-${col}`;
+          if (!occupiedLanes[dayKey]) {
+            occupiedLanes[dayKey] = [];
+            hiddenEventsCount[dayKey] = 0;
+          }
+          if (occupiedLanes[dayKey].length >= actualMaxDisplayed) {
+            canFit = false;
+            break;
+          }
+        }
+        
+        if (!canFit) {
+          shouldShow = false;
+          // Count as hidden for all days it spans
+          for (let col = startCol; col <= endCol; col++) {
+            const dayKey = `${rowIndex}-${col}`;
+            hiddenEventsCount[dayKey]++;
+          }
+        } else {
+          // Reserve lanes for all days it spans
+          for (let col = startCol; col <= endCol; col++) {
+            const dayKey = `${rowIndex}-${col}`;
+            occupiedLanes[dayKey].push(occupiedLanes[dayKey].length);
+          }
+        }
+      }
+      
+      visibleSegments.push({ ...segment, shouldShow });
+    });
+
+    // Render visible events and "+ x more" indicators
+    const renderedElements: React.ReactElement[] = [];
+    
+    // Reset occupiedLanes for actual rendering
+    const renderOccupiedLanes: { [dayKey: string]: number[] } = {};
+    
+    visibleSegments.forEach((segment) => {
+      if (!segment.shouldShow) return;
+      
       const { event, rowIndex, startCol, endCol, isStart, isEnd, segmentIndex } = segment;
       const isPast = isPastEvent(event);
       const spanCols = endCol - startCol + 1;
@@ -579,34 +639,34 @@ const EventsPage: React.FC = () => {
         // For single-day events, use day-specific lane tracking
         const dayKey = `${rowIndex}-${startCol}`;
         
-        if (!occupiedLanes[dayKey]) {
-          occupiedLanes[dayKey] = [];
+        if (!renderOccupiedLanes[dayKey]) {
+          renderOccupiedLanes[dayKey] = [];
         }
         
         // Find the first available lane for this specific day
-        while (occupiedLanes[dayKey].includes(laneIndex) && laneIndex < maxLanesPerDay) {
+        while (renderOccupiedLanes[dayKey].includes(laneIndex) && laneIndex < actualMaxDisplayed) {
           laneIndex++;
         }
         
         // Mark this lane as occupied for this day
-        if (laneIndex < maxLanesPerDay) {
-          occupiedLanes[dayKey].push(laneIndex);
+        if (laneIndex < actualMaxDisplayed) {
+          renderOccupiedLanes[dayKey].push(laneIndex);
         }
       } else {
         // For multi-day events, check across all days they span
         let foundLane = false;
         
-        while (!foundLane && laneIndex < maxLanesPerDay) {
+        while (!foundLane && laneIndex < actualMaxDisplayed) {
           let laneAvailable = true;
           
           // Check if this lane is available across all days this event spans
           for (let col = startCol; col <= endCol; col++) {
             const dayKey = `${rowIndex}-${col}`;
-            if (!occupiedLanes[dayKey]) {
-              occupiedLanes[dayKey] = [];
+            if (!renderOccupiedLanes[dayKey]) {
+              renderOccupiedLanes[dayKey] = [];
             }
             
-            if (occupiedLanes[dayKey].includes(laneIndex)) {
+            if (renderOccupiedLanes[dayKey].includes(laneIndex)) {
               laneAvailable = false;
               break;
             }
@@ -616,7 +676,7 @@ const EventsPage: React.FC = () => {
             // Mark this lane as occupied across all days this event spans
             for (let col = startCol; col <= endCol; col++) {
               const dayKey = `${rowIndex}-${col}`;
-              occupiedLanes[dayKey].push(laneIndex);
+              renderOccupiedLanes[dayKey].push(laneIndex);
             }
             foundLane = true;
           } else {
@@ -626,8 +686,8 @@ const EventsPage: React.FC = () => {
       }
       
       // Safety check: ensure lane index is within bounds
-      if (laneIndex >= maxLanesPerDay) {
-        laneIndex = maxLanesPerDay - 1; // Cap at maximum to prevent off-screen rendering
+      if (laneIndex >= actualMaxDisplayed) {
+        laneIndex = actualMaxDisplayed - 1; // Cap at maximum to prevent off-screen rendering
       }
       
       // Calculate position based on grid layout
@@ -667,7 +727,7 @@ const EventsPage: React.FC = () => {
         borderRadius = '0'; // Middle segment of multi-day event
       }
 
-      return (
+      renderedElements.push(
         <Box
           key={`${event.id}-${rowIndex}-${startCol}-${segmentIndex}`}
           onClick={(e) => {
@@ -733,6 +793,70 @@ const EventsPage: React.FC = () => {
         </Box>
       );
     });
+    
+    // Add "+ x more" indicators for days with hidden events
+    Object.keys(hiddenEventsCount).forEach((dayKey) => {
+      const hiddenCount = hiddenEventsCount[dayKey];
+      if (hiddenCount > 0) {
+        const [rowIndex, startCol] = dayKey.split('-').map(Number);
+        
+        // Calculate position for the "+ x more" indicator
+        const cellWidth = `calc((100% - 48px) / 7)`;
+        const cellHeight = 180;
+        const gapSize = 8;
+        
+        const leftPosition = `calc(${startCol} * ${cellWidth} + ${startCol * gapSize}px + 6px)`;
+        const baseTopOffset = rowIndex * (cellHeight + gapSize) + 30;
+        const laneSpacing = 35;
+        const laneOffset = actualMaxDisplayed * laneSpacing; // Use the 4th lane (index 3)
+        const topPosition = `${baseTopOffset + laneOffset + 5}px`;
+        const width = `calc(${cellWidth} - 12px)`;
+        
+        renderedElements.push(
+          <Box
+            key={`more-${dayKey}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              // Find the first day of this row and expand it to show all events
+              const dayIndex = rowIndex * 7 + startCol;
+              if (dayIndex < days.length) {
+                handleDayClick(days[dayIndex], []);
+              }
+            }}
+            sx={{
+              position: 'absolute',
+              left: leftPosition,
+              top: topPosition,
+              width: width,
+              height: 22,
+              backgroundColor: '#404040',
+              color: '#ffffff',
+              borderRadius: '4px',
+              padding: '0 8px',
+              margin: '1px 0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              fontSize: '0.6rem',
+              fontWeight: 'bold',
+              zIndex: 30,
+              border: '1px dashed #666666',
+              '&:hover': {
+                backgroundColor: '#555555',
+                borderColor: '#888888',
+                transform: 'translateY(-1px)',
+              },
+              transition: 'all 0.2s ease',
+            }}
+          >
+            + {hiddenCount} more
+          </Box>
+        );
+      }
+    });
+    
+    return renderedElements;
   };
 
   return (
@@ -902,19 +1026,19 @@ const EventsPage: React.FC = () => {
                 onClick={() => handleDayClick(day, dayEvents)}
                 sx={{
                   cursor: dayEvents.length > 0 ? 'pointer' : 'default',
-                  '&:hover': dayEvents.length > 0 ? {
-                    backgroundColor: '#f3e6f7',
+                  '&:hover': dayEvents.length > 0 && !isExpanded ? {
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
                   } : {},
                   transition: 'background-color 0.2s ease',
                   position: 'relative',
-                  zIndex: isExpanded ? 10 : 1,
+                  zIndex: isExpanded ? 9998 : 1,
                 }}
               >
                  <Box sx={{ 
                    textAlign: 'center', 
                    mb: 1,
                    fontWeight: isTodayDate ? 'bold' : 'normal',
-                   color: isTodayDate ? '#4c064c' : isCurrentMonthDay ? '#ffffff' : '#666666',
+                   color: isTodayDate ? '#ffffff' : isCurrentMonthDay ? '#ffffff' : '#666666',
                    fontSize: '0.9rem',
                  }}>
                   {day.getDate()}
@@ -945,7 +1069,7 @@ const EventsPage: React.FC = () => {
                      borderRadius: 2,
                      boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
                      padding: 2,
-                     zIndex: 20,
+                     zIndex: 9999,
                      minWidth: '280px',
                      border: '1px solid #404040',
                      overflow: 'visible',
@@ -1186,6 +1310,8 @@ const EventsPage: React.FC = () => {
         fullWidth
         PaperProps={{
           sx: {
+            backgroundColor: '#1a1a1a',
+            border: '1px solid #404040',
             borderRadius: 3,
             boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
           }
@@ -1213,7 +1339,7 @@ const EventsPage: React.FC = () => {
           </Box>
           My Events
         </DialogTitle>
-        <DialogContent sx={{ p: 3 }}>
+        <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
           {getMyEvents().length === 0 ? (
              <Box sx={{ textAlign: 'center', py: 8 }}>
                <Typography variant="h6" sx={{ color: '#cccccc', mb: 2 }}>
@@ -1307,6 +1433,16 @@ const EventsPage: React.FC = () => {
                             })}</>
                           )}
                         </Typography>
+                        {event.endDate && event.endDate.toDateString() !== event.date.toDateString() && (
+                          <Typography variant="body2" sx={{ color: '#999999', mb: 0.5, fontSize: '0.8rem' }}>
+                            Ends: {event.endDate.toLocaleDateString('en-US', { 
+                              weekday: 'long',
+                              year: 'numeric', 
+                              month: 'long', 
+                              day: 'numeric'
+                            })}
+                          </Typography>
+                        )}
                         <Typography variant="body2" sx={{ color: '#cccccc' }}>
                           📍 {event.location}
                         </Typography>
@@ -1484,13 +1620,15 @@ const EventsPage: React.FC = () => {
         }}
         PaperProps={{
           sx: {
+            backgroundColor: '#1a1a1a',
+            border: '1px solid #404040',
             borderRadius: 2,
             boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
             mt: 1,
           }
         }}
       >
-        <Box sx={{ p: 2, minWidth: 300 }}>
+        <Box sx={{ p: 2, minWidth: 300, backgroundColor: '#1a1a1a' }}>
           <LocalizationProvider dateAdapter={AdapterDateFns}>
             {/* Custom Year/Month Picker */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
