@@ -1,7 +1,6 @@
 import { Blog, FeedApiResponse, FeedApiError, FeedLikeResponse, CreateFeedRequest, CreateFeedResponse, DeleteBlogResponse } from '../features/Blogs/BlogTypes';
-import { getBackendUrl } from '../config/api';
 
-const API_BASE_URL = getBackendUrl('/api');
+const API_BASE_URL = '/api/proxy';
 
 export interface GetFeedsParams {
   page?: number;
@@ -20,23 +19,21 @@ export interface GetFeedsResponse {
 
 // Helper function to handle 401 logout
 const handleAuthError = () => {
-  localStorage.removeItem('authToken');
   window.location.href = '/login';
 };
 
 export async function getFeeds(params: GetFeedsParams = {}): Promise<GetFeedsResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const { page = 0, size = 10 } = params;
-    const response = await fetch(`${API_BASE_URL}/blogs/feeds?page=${page}&size=${size}`, {
+    // Add cache-busting parameter to prevent browser caching
+    const timestamp = Date.now();
+    const response = await fetch(`${API_BASE_URL}/blogs/feeds?page=${page}&size=${size}&_t=${timestamp}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
       },
     });
 
@@ -68,17 +65,16 @@ export async function getFeeds(params: GetFeedsParams = {}): Promise<GetFeedsRes
 
 export async function getUserBlogs(params: GetUserBlogsParams): Promise<GetFeedsResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const { userId, page = 0, size = 10 } = params;
-    const response = await fetch(`${API_BASE_URL}/blogs/feeds?userId=${userId}&page=${page}&size=${size}`, {
+    // Add cache-busting parameter to prevent browser caching
+    const timestamp = Date.now();
+    const response = await fetch(`${API_BASE_URL}/blogs/feeds?userId=${userId}&page=${page}&size=${size}&_t=${timestamp}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
       },
     });
 
@@ -110,15 +106,10 @@ export async function getUserBlogs(params: GetUserBlogsParams): Promise<GetFeeds
 
 export async function toggleFeedLike(blogId: number): Promise<FeedLikeResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/${blogId}/like`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -153,15 +144,10 @@ export async function toggleFeedLike(blogId: number): Promise<FeedLikeResponse> 
 // Create new feed
 export async function createFeed(params: CreateFeedRequest): Promise<CreateFeedResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/create`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
@@ -194,15 +180,10 @@ export async function createFeed(params: CreateFeedRequest): Promise<CreateFeedR
 // Delete blog
 export async function deleteBlog(blogId: number): Promise<DeleteBlogResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/${blogId}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });

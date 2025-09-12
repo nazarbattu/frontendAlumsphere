@@ -1,7 +1,6 @@
 // Users API service
-import { getBackendUrl } from '../config/api';
 
-const API_BASE_URL = getBackendUrl('/api');
+const API_BASE_URL = '/api/proxy';
 
 // API Response Types
 export interface ApiResponse<T = any> {
@@ -115,15 +114,10 @@ export interface GetUserResponse {
 // Get users with pagination
 export async function getUsers(page: number = 1, limit: number = 10): Promise<GetUsersResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/user/?page=${page}&limit=${limit}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -144,15 +138,10 @@ export async function getUsers(page: number = 1, limit: number = 10): Promise<Ge
 // Get user by ID
 export async function getUserById(userId: string): Promise<GetUserResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/user/${userId}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
