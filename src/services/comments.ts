@@ -1,7 +1,6 @@
 import { ApiComment, CommentApiResponse, PostCommentRequest, PostCommentResponse, CommentLikeResponse, DeleteCommentResponse } from '../features/Blogs/BlogTypes';
-import { getBackendUrl } from '../config/api';
 
-const API_BASE_URL = getBackendUrl('/api');
+const API_BASE_URL = '/api/proxy';
 
 export interface GetCommentsParams {
   blogId: number;
@@ -15,23 +14,21 @@ export interface GetCommentsResponse {
 
 // Helper function to handle 401 logout
 const handleAuthError = () => {
-  localStorage.removeItem('authToken');
   window.location.href = '/login';
 };
 
 export async function getComments(params: GetCommentsParams): Promise<GetCommentsResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const { blogId, page = 0, size = 10 } = params;
-    const response = await fetch(`${API_BASE_URL}/blogs/${blogId}/comments?page=${page}&size=${size}`, {
+    // Add cache-busting parameter to prevent browser caching
+    const timestamp = Date.now();
+    const response = await fetch(`${API_BASE_URL}/blogs/${blogId}/comments?page=${page}&size=${size}&_t=${timestamp}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
       },
     });
 
@@ -63,15 +60,10 @@ export async function getComments(params: GetCommentsParams): Promise<GetComment
 
 export async function postComment(blogId: number, params: PostCommentRequest): Promise<PostCommentResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/${blogId}/comments`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
@@ -107,15 +99,10 @@ export async function postComment(blogId: number, params: PostCommentRequest): P
 // Like/Unlike comment
 export async function toggleCommentLike(commentId: number): Promise<CommentLikeResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/comments/${commentId}/like`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -147,15 +134,10 @@ export async function toggleCommentLike(commentId: number): Promise<CommentLikeR
 // Delete comment
 export async function deleteComment(commentId: number): Promise<DeleteCommentResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/comments/${commentId}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
