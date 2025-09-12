@@ -42,11 +42,14 @@ import {
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { getBatches, getCollegeUsers, CollegeUser } from '../../services/users';
+import { createEvent, EventType, AttendeeType, CreateEventRequest } from '../../services/events';
 
 export interface Person {
   name: string;
   email: string;
   batch: string;
+  userId: number;
 }
 
 export interface EventData {
@@ -64,6 +67,7 @@ export interface EventData {
     emailList?: string[];
     csvFile?: File;
   };
+  apiResponse?: any; // API response from create event
 }
 
 interface EventCreateModalProps {
@@ -109,21 +113,133 @@ export default function EventCreateModal({
   const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
   const [locationLoading, setLocationLoading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+  const [csvParseError, setCsvParseError] = useState<string>('');
+  const [parsedEmailCount, setParsedEmailCount] = useState<number>(0);
+  const [availableBatches, setAvailableBatches] = useState<string[]>([]);
+  const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
+  const [isLoadingBatches, setIsLoadingBatches] = useState(false);
+  const [isLoadingPeople, setIsLoadingPeople] = useState(false);
+  const [peopleSearchText, setPeopleSearchText] = useState('');
+  const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   
-  // Mock data for audience selection
-  const availableBatches = ['2020 Batch', '2021 Batch', '2022 Batch', '2023 Batch', '2024 Batch'];
-  const availablePeople = [
-    { name: 'John Doe', email: 'john.doe@alumsphere.com', batch: 'Y-20 Batch' },
-    { name: 'Jane Smith', email: 'jane.smith@alumsphere.com', batch: 'Y-19 Batch' },
-    { name: 'Alice Johnson', email: 'alice.johnson@alumsphere.com', batch: 'Y-21 Batch' },
-    { name: 'Bob Wilson', email: 'bob.wilson@alumsphere.com', batch: 'Y-18 Batch' },
-    { name: 'Charlie Brown', email: 'charlie.brown@alumsphere.com', batch: 'Y-22 Batch' },
-    { name: 'Diana Prince', email: 'diana.prince@alumsphere.com', batch: 'Y-20 Batch' },
-    { name: 'Eve Wilson', email: 'eve.wilson@alumsphere.com', batch: 'Y-19 Batch' },
-    { name: 'Mike Johnson', email: 'mike.johnson@alumsphere.com', batch: 'Y-21 Batch' },
-    { name: 'Sarah Wilson', email: 'sarah.wilson@alumsphere.com', batch: 'Y-20 Batch' },
-    { name: 'David Brown', email: 'david.brown@alumsphere.com', batch: 'Y-22 Batch' }
-  ];
+  // Parse location string to extract city, state, country
+  const parseLocation = (location: string): { city?: string; state?: string; country?: string } => {
+    if (!location || location.trim() === '') {
+      return {};
+    }
+
+    // Handle common location formats
+    const parts = location.split(',').map(part => part.trim());
+    
+    if (parts.length === 1) {
+      // Single part - could be city or country
+      return { city: parts[0] };
+    } else if (parts.length === 2) {
+      // Two parts - city, state/country
+      return { city: parts[0], state: parts[1] };
+    } else if (parts.length >= 3) {
+      // Three or more parts - city, state, country
+      return { 
+        city: parts[0], 
+        state: parts[1], 
+        country: parts.slice(2).join(', ') 
+      };
+    }
+    
+    return { city: location };
+  };
+
+  // Convert UI event type to API event type
+  const convertEventType = (uiType: string): EventType => {
+    const typeMap: { [key: string]: EventType } = {
+      'Alumni Meetup': 'ALUMNI_MEETUP',
+      'Career Fair': 'CAREER_FAIR',
+      'Networking Event': 'NETWORKING_EVENT',
+      'Workshop': 'WORKSHOP',
+      'Conference': 'CONFERENCE',
+      'Seminar': 'SEMINAR',
+      'Social Event': 'SOCIAL_EVENT',
+      'Other': 'OTHER'
+    };
+    return typeMap[uiType] || 'OTHER';
+  };
+
+  // Convert CollegeUser to Person format
+  const convertCollegeUserToPerson = (user: CollegeUser): Person => ({
+    name: `${user.firstName} ${user.lastName}`.trim(),
+    email: user.emailId,
+    batch: user.batch,
+    userId: user.userId
+  });
+
+  // Load batches from API
+  const loadBatches = async () => {
+    try {
+      setIsLoadingBatches(true);
+      const response = await getBatches();
+      setAvailableBatches(response.data.options);
+    } catch (error) {
+      console.error('Failed to load batches:', error);
+      // Fallback to empty array on error
+      setAvailableBatches([]);
+    } finally {
+      setIsLoadingBatches(false);
+    }
+  };
+
+  // Load people from API
+  const loadPeople = async (searchText: string = '') => {
+    try {
+      setIsLoadingPeople(true);
+      const response = await getCollegeUsers(0, 50, searchText);
+      const people = response.data.users.map(convertCollegeUserToPerson);
+      setAvailablePeople(people);
+    } catch (error) {
+      console.error('Failed to load people:', error);
+      // Fallback to empty array on error
+      setAvailablePeople([]);
+    } finally {
+      setIsLoadingPeople(false);
+    }
+  };
+
+  // CSV parsing function
+  const parseCSV = (csvContent: string): { emails: string[], names: string[] } => {
+    const lines = csvContent.split('\n').filter(line => line.trim());
+    if (lines.length < 2) {
+      throw new Error('CSV must have at least a header row and one data row');
+    }
+
+    const header = lines[0].toLowerCase().trim();
+    const emailIndex = header.includes('email') ? header.split(',').findIndex(col => col.includes('email')) : 0;
+    const nameIndex = header.includes('name') ? header.split(',').findIndex(col => col.includes('name')) : 1;
+
+    if (emailIndex === -1) {
+      throw new Error('CSV must contain an "email" column');
+    }
+
+    const emails: string[] = [];
+    const names: string[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const row = lines[i].split(',').map(cell => cell.trim().replace(/"/g, ''));
+      if (row.length > emailIndex && row[emailIndex]) {
+        const email = row[emailIndex].trim();
+        // Basic email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (emailRegex.test(email)) {
+          emails.push(email);
+          names.push(row[nameIndex] || email.split('@')[0]);
+        }
+      }
+    }
+
+    if (emails.length === 0) {
+      throw new Error('No valid email addresses found in CSV');
+    }
+
+    return { emails, names };
+  };
 
   // Location API function
   const fetchLocationSuggestions = async (query: string) => {
@@ -176,6 +292,17 @@ export default function EventCreateModal({
       errors.endDate = 'End date cannot be earlier than start date.';
     }
     
+    // Validate CSV upload for email_list audience type (only if audience is selected)
+    if (formData.audience.type === 'email_list' && (formData.audience.selectedBatches?.length || formData.audience.selectedPeople?.length || formData.audience.emailList?.length)) {
+      if (!formData.audience.csvFile) {
+        errors.csvFile = 'Please upload a CSV file.';
+      } else if (csvParseError) {
+        errors.csvFile = csvParseError;
+      } else if (parsedEmailCount === 0) {
+        errors.csvFile = 'No valid email addresses found in CSV.';
+      }
+    }
+    
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -213,6 +340,14 @@ export default function EventCreateModal({
       });
     }
   }, [editingEvent, open]);
+
+  // Load data when modal opens
+  useEffect(() => {
+    if (open) {
+      loadBatches();
+      loadPeople();
+    }
+  }, [open]);
 
   const handleInputChange = (field: keyof EventData) => (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | any
@@ -285,21 +420,51 @@ export default function EventCreateModal({
     }));
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      try {
+        setCsvParseError('');
+        setParsedEmailCount(0);
+        
+        // Read the CSV file
+        const csvContent = await file.text();
+        
+        // Parse the CSV to extract emails
+        const { emails, names } = parseCSV(csvContent);
+        
+        // Update form data with parsed emails
       setFormData(prev => ({
         ...prev,
         audience: {
           ...prev.audience,
-          csvFile: file
+            csvFile: file,
+            emailList: emails
         }
       }));
+        
+        setParsedEmailCount(emails.length);
+        
+      } catch (error) {
+        console.error('CSV parsing error:', error);
+        setCsvParseError(error instanceof Error ? error.message : 'Failed to parse CSV file');
+        setParsedEmailCount(0);
+        
+        // Still store the file but clear emailList
+        setFormData(prev => ({
+          ...prev,
+          audience: {
+            ...prev.audience,
+            csvFile: file,
+            emailList: []
+          }
+        }));
+      }
     }
   };
 
   const downloadSampleCSV = () => {
-    const csvContent = "email,name\njohn.doe@example.com,John Doe\njane.smith@example.com,Jane Smith";
+    const csvContent = "email,name\nshubham2ban@gmail.com,John Doe\nwritetogunit@gmail.com,Jane Smith";
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -309,27 +474,87 @@ export default function EventCreateModal({
     window.URL.revokeObjectURL(url);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (validateForm()) {
-      onSubmit(formData);
-      // Reset form data but don't close modal here
-      // The parent component should handle closing the modal
-      setFormData({
-        title: '',
-        type: 'Alumni Meetup',
-        startDate: new Date(),
-        endDate: undefined,
-        location: '',
-        description: '',
-        audience: {
-          type: 'batches',
-          selectedBatches: [],
-          selectedPeople: [],
-          emailList: []
+      try {
+        setIsCreatingEvent(true);
+        
+        // Parse location
+        const locationData = parseLocation(formData.location);
+        
+        // Prepare attendee data if audience is selected
+        let attendeeData: { attendeeType: AttendeeType; attendeeList: string[] } | undefined;
+        
+        if (formData.audience.type === 'batches' && formData.audience.selectedBatches?.length) {
+          attendeeData = {
+            attendeeType: 'batches',
+            attendeeList: formData.audience.selectedBatches
+          };
+        } else if (formData.audience.type === 'people' && formData.audience.selectedPeople?.length) {
+          // Convert people to user IDs
+          attendeeData = {
+            attendeeType: 'users',
+            attendeeList: formData.audience.selectedPeople.map(person => person.userId.toString())
+          };
+        } else if (formData.audience.type === 'email_list' && formData.audience.emailList?.length) {
+          attendeeData = {
+            attendeeType: 'userEmail',
+            attendeeList: formData.audience.emailList
+          };
         }
-      });
-      setIsAllDay(false);
-      setValidationErrors({});
+        
+        // Prepare create event request
+        const createEventRequest: CreateEventRequest = {
+          title: formData.title,
+          type: convertEventType(formData.type),
+          startDate: formData.startDate.toISOString(),
+          endDate: formData.endDate?.toISOString(),
+          city: locationData.city,
+          state: locationData.state,
+          country: locationData.country,
+          description: formData.description,
+          attendee: attendeeData
+        };
+        
+        // Call the create event API
+        const response = await createEvent(createEventRequest);
+        
+        // Store the API response in the form data for the parent component
+        const eventDataWithApiResponse = {
+          ...formData,
+          apiResponse: response
+        };
+        
+        // Call the parent onSubmit with the form data including API response
+        onSubmit(eventDataWithApiResponse);
+        
+        // Reset form data
+        setFormData({
+          title: '',
+          type: 'Alumni Meetup',
+          startDate: new Date(),
+          endDate: undefined,
+          location: '',
+          description: '',
+          audience: {
+            type: 'batches',
+            selectedBatches: [],
+            selectedPeople: [],
+            emailList: []
+          }
+        });
+        setIsAllDay(false);
+        setValidationErrors({});
+        setCsvParseError('');
+        setParsedEmailCount(0);
+        
+      } catch (error) {
+        console.error('Failed to create event:', error);
+        // You could show a toast notification here
+        // For now, we'll just log the error
+      } finally {
+        setIsCreatingEvent(false);
+      }
     }
   };
 
@@ -350,11 +575,14 @@ export default function EventCreateModal({
     });
     setIsAllDay(false);
     setValidationErrors({});
+    setCsvParseError('');
+    setParsedEmailCount(0);
     onClose();
   };
 
   const isFormValid = formData.title && formData.startDate && formData.location && formData.description && 
-    (!formData.endDate || formData.endDate >= formData.startDate);
+    (!formData.endDate || formData.endDate >= formData.startDate) &&
+    (formData.audience.type !== 'email_list' || !formData.audience.csvFile || (formData.audience.csvFile && parsedEmailCount > 0 && !csvParseError));
 
   return (
     <Dialog
@@ -764,8 +992,64 @@ export default function EventCreateModal({
 
             {/* Audience Selection Section */}
             <Grid item xs={12}>
-              <Typography variant="h6" sx={{ color: '#ffffff', mb: 2, fontWeight: 600, mt: 2 }}>
-                Select Audience
+               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, mt: 2 }}>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                   <Typography variant="h6" sx={{ color: '#ffffff', fontWeight: 600 }}>
+                     Select Audience (Optional)
+                   </Typography>
+                   {(formData.audience.selectedBatches?.length || formData.audience.selectedPeople?.length || formData.audience.emailList?.length) && (
+                     <Chip
+                       label="Selected"
+                       size="small"
+                       sx={{
+                         backgroundColor: '#4c064c',
+                         color: '#ffffff',
+                         fontSize: '0.7rem',
+                         height: 20
+                       }}
+                     />
+                   )}
+                 </Box>
+                 <Button
+                   onClick={() => {
+                     setFormData(prev => ({
+                       ...prev,
+                       audience: {
+                         type: 'batches',
+                         selectedBatches: [],
+                         selectedPeople: [],
+                         emailList: []
+                       }
+                     }));
+                     setCsvParseError('');
+                     setParsedEmailCount(0);
+                   }}
+                   variant="outlined"
+                   size="small"
+                   disabled={!formData.audience.selectedBatches?.length && !formData.audience.selectedPeople?.length && !formData.audience.emailList?.length}
+                   sx={{
+                     borderColor: '#404040',
+                     color: '#a0a0a0',
+                     textTransform: 'none',
+                     fontSize: '0.75rem',
+                     px: 2,
+                     py: 0.5,
+                     '&:hover': {
+                       borderColor: '#666666',
+                       backgroundColor: 'rgba(255, 255, 255, 0.05)'
+                     },
+                     '&:disabled': {
+                       borderColor: '#2d2d2d',
+                       color: '#666666'
+                     }
+                   }}
+                 >
+                   Clear Selection
+                 </Button>
+               </Box>
+            
+            <Typography variant="body2" sx={{ color: '#a0a0a0', mb: 2, fontSize: '0.875rem' }}>
+              You can create an event without selecting an audience, or choose to target specific batches, people, or upload a custom email list.
               </Typography>
             
             <FormControl component="fieldset" sx={{ mb: 3 }}>
@@ -833,6 +1117,7 @@ export default function EventCreateModal({
                     options={availableBatches}
                     value={formData.audience.selectedBatches || []}
                     onChange={(_, newValue) => handleBatchSelection(newValue)}
+                     loading={isLoadingBatches}
                     renderTags={(value, getTagProps) =>
                       value.map((option, index) => (
                         <Chip
@@ -854,6 +1139,15 @@ export default function EventCreateModal({
                       <TextField
                         {...params}
                         placeholder="Search and select batches..."
+                         InputProps={{
+                           ...params.InputProps,
+                           endAdornment: (
+                             <>
+                               {isLoadingBatches ? <Typography>Loading...</Typography> : null}
+                               {params.InputProps.endAdornment}
+                             </>
+                           ),
+                         }}
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             backgroundColor: '#2d2d2d',
@@ -910,8 +1204,15 @@ export default function EventCreateModal({
                     options={availablePeople}
                     value={formData.audience.selectedPeople || []}
                     onChange={(_, newValue) => handlePeopleSelection(newValue)}
+                     onInputChange={(_, newValue) => {
+                       setPeopleSearchText(newValue);
+                       if (newValue.length > 2) {
+                         loadPeople(newValue);
+                       }
+                     }}
                     getOptionLabel={(option) => option.name}
                     isOptionEqualToValue={(option, value) => option.email === value.email}
+                     loading={isLoadingPeople}
                     renderTags={(value, getTagProps) =>
                       value.map((option, index) => (
                         <Chip
@@ -933,6 +1234,15 @@ export default function EventCreateModal({
                       <TextField
                         {...params}
                         placeholder="Search and select people..."
+                         InputProps={{
+                           ...params.InputProps,
+                           endAdornment: (
+                             <>
+                               {isLoadingPeople ? <Typography>Loading...</Typography> : null}
+                               {params.InputProps.endAdornment}
+                             </>
+                           ),
+                         }}
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             backgroundColor: '#2d2d2d',
@@ -1051,9 +1361,21 @@ export default function EventCreateModal({
                         UPLOAD A SINGLE BULK CSV
                         </Typography>
                       {formData.audience.csvFile && (
-                        <Typography variant="body2" sx={{ color: '#4c064c', fontWeight: 500 }}>
+                        <Box sx={{ textAlign: 'center' }}>
+                          <Typography variant="body2" sx={{ color: '#4c064c', fontWeight: 500, mb: 1 }}>
                           Selected: {formData.audience.csvFile.name}
+                          </Typography>
+                          {parsedEmailCount > 0 && (
+                            <Typography variant="body2" sx={{ color: '#4caf50', fontWeight: 500 }}>
+                              ✓ {parsedEmailCount} email addresses parsed successfully
+                            </Typography>
+                          )}
+                          {csvParseError && (
+                            <Typography variant="body2" sx={{ color: '#ff6b6b', fontWeight: 500, mt: 1 }}>
+                              ✗ {csvParseError}
                         </Typography>
+                          )}
+                        </Box>
                         )}
                       </Box>
                     </Paper>
@@ -1077,6 +1399,13 @@ export default function EventCreateModal({
                       DOWNLOAD A SAMPLE CSV
                   </Button>
                 </Box>
+                
+                {/* CSV Validation Error */}
+                {validationErrors.csvFile && (
+                  <Typography variant="body2" sx={{ color: '#ff6b6b', mt: 1, fontSize: '0.875rem' }}>
+                    {validationErrors.csvFile}
+                  </Typography>
+                )}
                 </Box>
               )}
             </Grid>
@@ -1105,30 +1434,30 @@ export default function EventCreateModal({
         >
           Cancel
         </Button>
-        <Button 
-          onClick={handleSubmit} 
-          variant="contained"
-          disabled={!isFormValid}
-          sx={{ 
-            backgroundColor: '#404040',
-            color: '#666666',
-            textTransform: 'none',
-            fontWeight: 600,
-            px: 3,
-            py: 1,
-            borderRadius: '8px',
-            '&:hover': {
-              backgroundColor: '#4c064c',
-              color: '#ffffff'
-            },
-            '&:disabled': {
-              backgroundColor: '#404040',
-              color: '#666666'
-            }
-          }}
-        >
-          Create Event
-        </Button>
+         <Button 
+           onClick={handleSubmit} 
+           variant="contained"
+           disabled={!isFormValid || isCreatingEvent}
+           sx={{ 
+             backgroundColor: isCreatingEvent ? '#4c064c' : '#404040',
+             color: isCreatingEvent ? '#ffffff' : '#666666',
+             textTransform: 'none',
+             fontWeight: 600,
+             px: 3,
+             py: 1,
+             borderRadius: '8px',
+             '&:hover': {
+               backgroundColor: '#4c064c',
+               color: '#ffffff'
+             },
+             '&:disabled': {
+               backgroundColor: '#404040',
+               color: '#666666'
+             }
+           }}
+         >
+           {isCreatingEvent ? 'Creating Event...' : 'Create Event'}
+         </Button>
       </DialogActions>
     </Dialog>
   );

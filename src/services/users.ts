@@ -111,6 +111,47 @@ export interface GetUserResponse {
   };
 }
 
+// College User Types
+export interface CollegeUser {
+  userId: number;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  batch: string;
+  fieldOfStudy: string;
+  endYear: string;
+  currentLocation?: string;
+  emailId: string;
+  linkedInId?: string;
+  photoUrl?: string;
+}
+
+export interface CollegeUsersResponse {
+  users: CollegeUser[];
+  currentPage: number;
+  totalPages: number;
+  totalElements: number;
+  pageSize: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export interface GetCollegeUsersResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: CollegeUsersResponse;
+}
+
+export interface GetBatchesResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    options: string[];
+  };
+}
+
 // Get users with pagination
 export async function getUsers(page: number = 1, limit: number = 10): Promise<GetUsersResponse> {
   try {
@@ -155,6 +196,86 @@ export async function getUserById(userId: string): Promise<GetUserResponse> {
     }
   } catch (error) {
     console.error('Get user by ID error:', error);
+    throw error;
+  }
+}
+
+// Get college batches
+export async function getBatches(): Promise<GetBatchesResponse> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/college/batches`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Authentication failed. Please login again.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: GetBatchesResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to fetch batches');
+    }
+  } catch (error) {
+    console.error('Get batches error:', error);
+    throw error;
+  }
+}
+
+// Get college users with pagination and filters
+export async function getCollegeUsers(
+  page: number = 0,
+  size: number = 10,
+  searchText: string = '',
+  batch: string = '',
+  fieldOfStudy: string = '',
+  role: string = ''
+): Promise<GetCollegeUsersResponse> {
+  try {
+    // Build query parameters
+    const queryParams = new URLSearchParams();
+    queryParams.append('page', page.toString());
+    queryParams.append('size', size.toString());
+    if (searchText) queryParams.append('searchText', searchText);
+    if (batch) queryParams.append('batch', batch);
+    if (fieldOfStudy) queryParams.append('fieldOfStudy', fieldOfStudy);
+    if (role) queryParams.append('role', role);
+
+    const response = await fetch(`${API_BASE_URL}/users/college?${queryParams.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Authentication failed. Please login again.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: GetCollegeUsersResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to fetch college users');
+    }
+  } catch (error) {
+    console.error('Get college users error:', error);
     throw error;
   }
 }

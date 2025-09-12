@@ -1,5 +1,55 @@
 import { EventApiResponse, EventApiError, ApiEvent, MyEventsApiResponse, MyEvent, EventDetailsApiResponse, EventDetails, RsvpRequest, RsvpApiResponse, DeleteEventApiResponse } from '../features/Events/EventTypes';
 
+// Create Event API types
+export type EventType = 
+  | "ALUMNI_MEETUP"
+  | "CAREER_FAIR" 
+  | "NETWORKING_EVENT"
+  | "WORKSHOP"
+  | "CONFERENCE"
+  | "SEMINAR"
+  | "SOCIAL_EVENT"
+  | "OTHER";
+
+export type AttendeeType = "users" | "batches" | "userEmail";
+
+export interface CreateEventRequest {
+  title: string;                    // Required, max 255 chars
+  type: EventType;                  // Required, enum
+  startDate: string;                // Required, ISO 8601 format
+  endDate?: string;                 // Optional, ISO 8601 format
+  city?: string;                    // Optional, max 100 chars
+  state?: string;                   // Optional, max 100 chars
+  country?: string;                 // Optional, max 100 chars
+  description?: string;             // Optional, max 1000 chars
+  attendee?: {                      // Optional - if not provided, event is for creator only
+    attendeeType: AttendeeType;     // Required if attendee provided
+    attendeeList: string[];         // Required if attendee provided, min 1 item
+  };
+}
+
+export interface CreateEventResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    event: {
+      eventId: number;
+      title: string;
+      type: EventType;
+      startDate: string;
+      endDate?: string;
+      city?: string;
+      state?: string;
+      country?: string;
+      description?: string;
+      attendeeCount: number;
+      createdBy: string;
+      createdAt: string;
+    };
+  };
+}
+
 const API_BASE_URL = '/api/proxy';
 
 export interface GetEventsByMonthParams {
@@ -309,6 +359,46 @@ export async function deleteEvent(params: DeleteEventParams): Promise<DeleteEven
     }
   } catch (error) {
     console.error('Delete event error:', error);
+    throw error;
+  }
+}
+
+export async function createEvent(params: CreateEventRequest): Promise<CreateEventResponse> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/events/create`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+      body: JSON.stringify(params),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        handleAuthError();
+        throw new Error('Authentication failed. Please login again.');
+      }
+      if (response.status === 400) {
+        throw new Error('Invalid event data provided.');
+      }
+      if (response.status === 403) {
+        throw new Error('You do not have permission to create events.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: CreateEventResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to create event');
+    }
+  } catch (error) {
+    console.error('Create event error:', error);
     throw error;
   }
 }

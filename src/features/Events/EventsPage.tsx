@@ -342,27 +342,54 @@ const EventsPage: React.FC = () => {
       }
     } else {
       // Create new event
-    const newEvent: Event = {
-      id: `event-${Math.random().toString(36).substr(2, 9)}`,
-      title: eventData.title,
-      date: eventData.startDate,
-      endDate: eventData.endDate,
-      time: eventData.startDate.toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit',
-        hour12: true 
-      }),
-      description: eventData.description,
-      location: eventData.location,
-      type: (eventData.type === 'Other' ? eventData.customType || 'Conference' : eventData.type) as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
-      attendees: 0,
-      maxAttendees: 100,
-      hostedBy: 'Alumni Association',
-      rsvp: null,
-      createdBy: currentUser // Add current user as creator
-    };
-    
-    setEvents(prev => [...prev, newEvent]);
+      let newEvent: Event;
+      
+      if (eventData.apiResponse) {
+        // Use API response data
+        const apiEvent = eventData.apiResponse.data.event;
+        newEvent = {
+          id: apiEvent.eventId.toString(),
+          title: apiEvent.title,
+          date: new Date(apiEvent.startDate),
+          endDate: apiEvent.endDate ? new Date(apiEvent.endDate) : undefined,
+          time: new Date(apiEvent.startDate).toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+          }),
+          description: apiEvent.description || '',
+          location: eventData.location,
+          type: (eventData.type === 'Other' ? eventData.customType || 'Conference' : eventData.type) as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
+          attendees: apiEvent.attendeeCount,
+          maxAttendees: 100,
+          hostedBy: 'Alumni Association',
+          rsvp: null,
+          createdBy: apiEvent.createdBy
+        };
+      } else {
+        // Fallback to local creation (shouldn't happen with new API integration)
+        newEvent = {
+          id: `event-${Math.random().toString(36).substr(2, 9)}`,
+          title: eventData.title,
+          date: eventData.startDate,
+          endDate: eventData.endDate,
+          time: eventData.startDate.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+          }),
+          description: eventData.description,
+          location: eventData.location,
+          type: (eventData.type === 'Other' ? eventData.customType || 'Conference' : eventData.type) as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
+          attendees: 0,
+          maxAttendees: 100,
+          hostedBy: 'Alumni Association',
+          rsvp: null,
+          createdBy: currentUser
+        };
+      }
+      
+      setEvents(prev => [...prev, newEvent]);
     }
     
     // Close the modal after successful submission
