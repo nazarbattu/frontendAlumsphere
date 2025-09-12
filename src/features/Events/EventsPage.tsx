@@ -40,6 +40,9 @@ import { MonthCalendar } from '@mui/x-date-pickers/MonthCalendar';
 import { YearCalendar } from '@mui/x-date-pickers/YearCalendar';
 import EventCreateModal, { EventData } from './EventCreateModal';
 import EventDetailModal from './EventDetailModal';
+import { getEventsByMonth, getMyEvents, deleteEvent } from '../../services/events';
+import { ApiEvent, Event, MyEvent } from './EventTypes';
+import { useUser } from '../../contexts/UserContext';
 
 const CalendarDay = styled(Box)(({ theme }) => ({
   minHeight: 180,
@@ -102,23 +105,11 @@ const EventChip = styled(Chip)(({ theme }) => ({
   },
 }));
 
-interface Event {
-  id: string;
-  title: string;
-  date: Date;
-  endDate?: Date;
-  icon?: React.ReactElement;
-  description?: string;
-  location?: string;
-  type?: string;
-  hostedBy?: string;
-  rsvp?: 'attending' | 'not_attending' | null;
-  createdBy?: string; // Email or ID of the user who created the event
-}
 
 const EventsPage: React.FC = () => {
-  // Mock current user - in real app, this would come from AuthContext
-  const currentUser = 'john.doe@alumsphere.com'; // Mock current user email
+  // Get current user from UserContext
+  const { user } = useUser();
+  const currentUser = user?._id || ''; // Use actual user ID
   
   const [currentDate, setCurrentDate] = useState<Date | null>(null); // Current month and year
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -129,35 +120,61 @@ const EventsPage: React.FC = () => {
   const [myEventsModalOpen, setMyEventsModalOpen] = useState(false);
   const [returnToMyEvents, setReturnToMyEvents] = useState(false);
   const [pickerView, setPickerView] = useState<'year' | 'month'>('year');
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [expandedDate, setExpandedDate] = useState<Date | null>(null);
-  const [events, setEvents] = useState<Event[]>([
-    {
-      id: '1',
-      title: 'Y-08 Batch Get-Together',
-      date: new Date(2025, 7, 4), // August 4, 2025
-      endDate: new Date(2025, 7, 4, 22, 0), // Same day, 10 PM
-      description: 'Oportet uti solum de actibus prosequtionem et fugam, haec leniter et blandus et reservato. Quae tibi placent quicunq prosunt aut diligebat multum, quod memor sis ad communia sunt ab initio minima. Quod si, exempli gratia, cupidum rerum in propria sunt ceramic calicem, admonere te solum Ceramic, quod sit generalis poculis, in cuius es tu cupidum. Deinde, si erumpit, non turbarentur.',
-      location: 'Isabella Hotel, Bellandur, Bengaluru, Karnataka, India',
-      type: 'Alumni Meetup',
-      hostedBy: 'Alumni Association',
-      rsvp: null,
-      createdBy: 'john.doe@alumsphere.com', // Created by current user
-    },
-    {
-      id: '2',
-      title: 'Career Fair 2025',
-      date: new Date(2025, 7, 15), // August 15, 2025
-      endDate: new Date(2025, 7, 15, 18, 0), // Same day, 6 PM
-      description: 'Annual career fair featuring top companies looking to hire alumni. Network with industry leaders and explore new opportunities.',
-      location: 'Main Campus Auditorium',
-      type: 'Career Fair',
-      hostedBy: 'Career Services',
-      rsvp: null,
-      createdBy: 'admin@alumsphere.com', // Created by different user
-    },
-  ]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [myEvents, setMyEvents] = useState<MyEvent[]>([]);
+  const [isLoadingMyEvents, setIsLoadingMyEvents] = useState(false);
+  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
+
+  // Transform API event to local Event format
+  const transformApiEventToEvent = (apiEvent: ApiEvent): Event => {
+    const startDate = new Date(apiEvent.startDate);
+    const endDate = new Date(apiEvent.endDate);
+    
+    return {
+      id: apiEvent.id,
+      title: apiEvent.title,
+      type: 'Conference', // Default type since API doesn't provide it
+      date: startDate,
+      endDate: endDate,
+      time: startDate.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      }),
+      location: 'TBD', // Default location since API doesn't provide it
+      attendees: 0,
+      maxAttendees: 100, // Default value
+      description: 'Event details coming soon',
+      isRegistered: false,
+      isFavorite: false,
+      organizer: 'Alumni Association',
+      hostedBy: 'Alumni Association',
+      createdBy: 'system@alumsphere.com',
+      rsvp: null,
+    };
+  };
+
+  // Load events for the current month
+  const loadEventsForMonth = async (date: Date) => {
+    try {
+      setIsLoadingEvents(true);
+      const month = date.getMonth() + 1; // JavaScript months are 0-based
+      const year = date.getFullYear();
+      
+      const response = await getEventsByMonth({ month, year });
+      const transformedEvents = response.events.map(transformApiEventToEvent);
+      setEvents(transformedEvents);
+    } catch (error) {
+      console.error('Failed to load events:', error);
+      // Keep existing events on error
+    } finally {
+      setIsLoadingEvents(false);
+    }
+  };
 
   // Initialize currentDate on client side to avoid hydration mismatch
   useEffect(() => {
@@ -165,6 +182,27 @@ const EventsPage: React.FC = () => {
       setCurrentDate(new Date());
     }
   }, [currentDate]);
+
+  // Load events when currentDate changes
+  useEffect(() => {
+    if (currentDate) {
+      loadEventsForMonth(currentDate);
+    }
+  }, [currentDate]);
+
+  // Load My Events
+  const loadMyEvents = async () => {
+    try {
+      setIsLoadingMyEvents(true);
+      const response = await getMyEvents({ page: 0, size: 50 }); // Get up to 50 events
+      setMyEvents(response.events);
+    } catch (error) {
+      console.error('Failed to load my events:', error);
+      // Keep existing events on error
+    } finally {
+      setIsLoadingMyEvents(false);
+    }
+  };
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
@@ -236,15 +274,36 @@ const EventsPage: React.FC = () => {
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (eventToDelete) {
-      setEvents(prev => prev.filter(event => event.id !== eventToDelete.id));
-      // Close detail modal if it's showing the deleted event
-      if (selectedEvent?.id === eventToDelete.id) {
-        handleCloseDetailModal();
+      try {
+        setIsDeletingEvent(true);
+        
+        // Call the delete API
+        await deleteEvent({ eventId: eventToDelete.id });
+        
+        // Remove from local state on success
+        setEvents(prev => prev.filter(event => event.id !== eventToDelete.id));
+        
+        // Close detail modal if it's showing the deleted event
+        if (selectedEvent?.id === eventToDelete.id) {
+          handleCloseDetailModal();
+        }
+        
+        // Close delete dialog
+        setDeleteDialogOpen(false);
+        setEventToDelete(null);
+        
+        // Show success message (you could add a toast notification here)
+        console.log('Event deleted successfully');
+        
+      } catch (error) {
+        console.error('Failed to delete event:', error);
+        // You could show an error toast notification here
+        // For now, we'll just log the error
+      } finally {
+        setIsDeletingEvent(false);
       }
-      setDeleteDialogOpen(false);
-      setEventToDelete(null);
     }
   };
 
@@ -261,9 +320,14 @@ const EventsPage: React.FC = () => {
         title: eventData.title,
         date: eventData.startDate,
         endDate: eventData.endDate,
+        time: eventData.startDate.toLocaleTimeString('en-US', { 
+          hour: '2-digit', 
+          minute: '2-digit',
+          hour12: true 
+        }),
         description: eventData.description,
         location: eventData.location,
-        type: eventData.type === 'Other' ? eventData.customType || 'Other' : eventData.type,
+        type: (eventData.type === 'Other' ? eventData.customType || 'Conference' : eventData.type) as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
       };
       
       setEvents(prev => 
@@ -283,12 +347,19 @@ const EventsPage: React.FC = () => {
       title: eventData.title,
       date: eventData.startDate,
       endDate: eventData.endDate,
+      time: eventData.startDate.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      }),
       description: eventData.description,
       location: eventData.location,
-      type: eventData.type === 'Other' ? eventData.customType || 'Other' : eventData.type,
-        hostedBy: 'Alumni Association',
-        rsvp: null,
-        createdBy: currentUser // Add current user as creator
+      type: (eventData.type === 'Other' ? eventData.customType || 'Conference' : eventData.type) as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
+      attendees: 0,
+      maxAttendees: 100,
+      hostedBy: 'Alumni Association',
+      rsvp: null,
+      createdBy: currentUser // Add current user as creator
     };
     
     setEvents(prev => [...prev, newEvent]);
@@ -416,8 +487,36 @@ const EventsPage: React.FC = () => {
     return diffDays;
   };
 
-  const getMyEvents = () => {
-    return events.filter(event => event.createdBy === currentUser);
+  // Load My Events when modal opens
+  const handleMyEventsOpen = () => {
+    setMyEventsModalOpen(true);
+    loadMyEvents();
+  };
+
+  // Convert MyEvent to Event for compatibility with existing UI
+  const convertMyEventToEvent = (myEvent: MyEvent): Event => {
+    return {
+      id: myEvent.eventId,
+      title: myEvent.title,
+      type: myEvent.type as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
+      date: new Date(myEvent.startDate),
+      endDate: new Date(myEvent.endDate),
+      time: new Date(myEvent.startDate).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      }),
+      location: `${myEvent.city}, ${myEvent.state}, ${myEvent.country}`,
+      attendees: myEvent.attendeeCount,
+      maxAttendees: myEvent.attendeeCount + 10, // Estimate max attendees
+      description: myEvent.description,
+      isRegistered: myEvent.rsvpStatus,
+      isFavorite: false,
+      organizer: myEvent.createdByName,
+      createdBy: myEvent.createdById.toString(),
+      hostedBy: myEvent.createdByName,
+      rsvp: myEvent.rsvpStatus ? 'attending' : 'not_attending',
+    };
   };
 
   const isPastEvent = (event: Event) => {
@@ -879,7 +978,7 @@ const EventsPage: React.FC = () => {
         <Box sx={{ display: 'flex', gap: 2 }}>
           <Button
             variant="outlined"
-            onClick={() => setMyEventsModalOpen(true)}
+            onClick={handleMyEventsOpen}
             sx={{ 
               color: '#ffffff', 
               borderColor: '#404040',
@@ -998,6 +1097,27 @@ const EventsPage: React.FC = () => {
 
         {/* Calendar Container with overlay for multi-day events */}
         <Box sx={{ position: 'relative', overflow: 'visible' }}>
+          {/* Loading Overlay */}
+          {isLoadingEvents && (
+            <Box sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(45, 45, 45, 0.8)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 10,
+              borderRadius: 2,
+            }}>
+              <Typography sx={{ color: '#ffffff', fontSize: '1.1rem' }}>
+                Loading events...
+              </Typography>
+            </Box>
+          )}
+          
           {/* Calendar Days Grid */}
           <Box sx={{ 
             display: 'grid', 
@@ -1340,7 +1460,13 @@ const EventsPage: React.FC = () => {
           My Events
         </DialogTitle>
         <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
-          {getMyEvents().length === 0 ? (
+          {isLoadingMyEvents ? (
+            <Box sx={{ textAlign: 'center', py: 8 }}>
+              <Typography variant="h6" sx={{ color: '#cccccc' }}>
+                Loading your events...
+              </Typography>
+            </Box>
+          ) : myEvents.length === 0 ? (
              <Box sx={{ textAlign: 'center', py: 8 }}>
                <Typography variant="h6" sx={{ color: '#cccccc', mb: 2 }}>
                  You haven't created any events yet
@@ -1367,10 +1493,10 @@ const EventsPage: React.FC = () => {
             </Box>
           ) : (
             <List sx={{ width: '100%' }}>
-              {getMyEvents().map((event, index) => {
-                const isPast = isPastEvent(event);
+              {myEvents.map((event, index) => {
+                const isPast = new Date(event.endDate) < new Date();
                 return (
-                  <React.Fragment key={event.id}>
+                  <React.Fragment key={event.eventId}>
                     <ListItem
                       sx={{
                         borderRadius: 2,
@@ -1389,7 +1515,7 @@ const EventsPage: React.FC = () => {
                       onClick={() => {
                         setMyEventsModalOpen(false);
                         setReturnToMyEvents(true);
-                        handleEventClick(event);
+                        handleEventClick(convertMyEventToEvent(event));
                       }}
                     >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
@@ -1407,7 +1533,7 @@ const EventsPage: React.FC = () => {
                       </Box>
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                          {event.rsvp === 'attending' && (
+                          {event.rsvpStatus && (
                             <StarIcon sx={{ fontSize: 16, color: '#ffd700' }} />
                           )}
                            <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#4c064c' }}>
@@ -1415,27 +1541,27 @@ const EventsPage: React.FC = () => {
                           </Typography>
                         </Box>
                         <Typography variant="body2" sx={{ color: '#cccccc', mb: 0.5 }}>
-                          {event.date.toLocaleDateString('en-US', { 
+                          {new Date(event.startDate).toLocaleDateString('en-US', { 
                             weekday: 'long',
                             year: 'numeric', 
                             month: 'long', 
                             day: 'numeric'
-                          })} • {event.date.toLocaleTimeString('en-US', { 
+                          })} • {new Date(event.startDate).toLocaleTimeString('en-US', { 
                             hour: '2-digit', 
                             minute: '2-digit',
                             hour12: true 
                           })}
                           {event.endDate && (
-                            <> - {event.endDate.toLocaleTimeString('en-US', { 
+                            <> - {new Date(event.endDate).toLocaleTimeString('en-US', { 
                               hour: '2-digit', 
                               minute: '2-digit',
                               hour12: true 
                             })}</>
                           )}
                         </Typography>
-                        {event.endDate && event.endDate.toDateString() !== event.date.toDateString() && (
+                        {event.endDate && new Date(event.endDate).toDateString() !== new Date(event.startDate).toDateString() && (
                           <Typography variant="body2" sx={{ color: '#999999', mb: 0.5, fontSize: '0.8rem' }}>
-                            Ends: {event.endDate.toLocaleDateString('en-US', { 
+                            Ends: {new Date(event.endDate).toLocaleDateString('en-US', { 
                               weekday: 'long',
                               year: 'numeric', 
                               month: 'long', 
@@ -1444,7 +1570,7 @@ const EventsPage: React.FC = () => {
                           </Typography>
                         )}
                         <Typography variant="body2" sx={{ color: '#cccccc' }}>
-                          📍 {event.location}
+                          📍 {event.city}, {event.state}, {event.country}
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
@@ -1475,7 +1601,7 @@ const EventsPage: React.FC = () => {
                       </Box>
                     </Box>
                   </ListItem>
-                  {index < getMyEvents().length - 1 && <Divider />}
+                  {index < myEvents.length - 1 && <Divider />}
                 </React.Fragment>
                 );
               })}
@@ -1589,18 +1715,20 @@ const EventsPage: React.FC = () => {
           <Button
             onClick={handleConfirmDelete}
             variant="contained"
+            disabled={isDeletingEvent}
             sx={{ 
               backgroundColor: '#d32f2f',
               color: 'white',
               textTransform: 'none',
               fontWeight: 'bold',
               px: 3,
+              opacity: isDeletingEvent ? 0.7 : 1,
               '&:hover': {
                 backgroundColor: '#b71c1c',
               }
             }}
           >
-            Delete Event
+            {isDeletingEvent ? 'Deleting...' : 'Delete Event'}
           </Button>
                 </DialogActions>
       </Dialog>
