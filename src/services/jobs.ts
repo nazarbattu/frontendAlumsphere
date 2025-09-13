@@ -1,7 +1,6 @@
 // Jobs API service
-import { getBackendUrl } from '../config/api';
 
-const API_BASE_URL = getBackendUrl('/api');
+const API_BASE_URL = '/api/proxy';
 
 // API Response Types
 export interface ApiResponse<T = any> {
@@ -97,15 +96,10 @@ export interface UpdateJobPostResponse {
 // Get job posts with pagination
 export async function getJobPosts(page: number = 1, limit: number = 15): Promise<GetJobPostsResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/job-board/post?page=${page}&limit=${limit}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -126,15 +120,10 @@ export async function getJobPosts(page: number = 1, limit: number = 15): Promise
 // Get single job post by ID
 export async function getJobPostById(jobId: string): Promise<GetJobPostResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/job-board/post/${jobId}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -155,16 +144,9 @@ export async function getJobPostById(jobId: string): Promise<GetJobPostResponse>
 // Create new job post
 export async function createJobPost(formData: FormData): Promise<CreateJobPostResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/job-board/post`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -184,16 +166,9 @@ export async function createJobPost(formData: FormData): Promise<CreateJobPostRe
 // Update existing job post
 export async function updateJobPost(jobId: string, formData: FormData): Promise<UpdateJobPostResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/job-board/post/${jobId}`, {
       method: 'PUT',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      credentials: 'include',
       body: formData,
     });
 

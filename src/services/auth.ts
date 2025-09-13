@@ -143,7 +143,7 @@ export interface OnboardingData {
 // API Functions
 export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpResponse>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login-otp`, {
+    const response = await fetch(`${API_BASE_URL}/proxy/auth/login-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -166,7 +166,7 @@ export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpR
 
 export async function verifyLoginOtp(email: string, otp: number): Promise<LoginResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login/student`, {
+    const response = await fetch(`${API_BASE_URL}/proxy/auth/login/student`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -233,23 +233,36 @@ export async function submitOnboarding(onboardingData: OnboardingData, token: st
   }
 }
 
-// Token management
+// Token management - now handled via HTTP-only cookies
+// These functions are kept for backward compatibility but should not be used
 export function storeAuthToken(token: string): void {
-  // Store token in localStorage for client-side access
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('authToken', token);
-  }
+  console.warn('storeAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
 }
 
 export function getAuthToken(): string | null {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('authToken');
-  }
+  console.warn('getAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
   return null;
 }
 
 export function clearAuthToken(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('authToken');
+  console.warn('clearAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
+}
+
+// Logout function using proxy route
+export async function logout(): Promise<{ success: boolean; message: string }> {
+  try {
+    const response = await fetch('/api/proxy/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Logout error:', error);
+    throw error;
   }
 } 
