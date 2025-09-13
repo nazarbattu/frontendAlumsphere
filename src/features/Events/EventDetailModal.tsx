@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -28,19 +28,8 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon
 } from '@mui/icons-material';
-
-interface Event {
-  id: string;
-  title: string;
-  date: Date;
-  endDate?: Date;
-  description?: string;
-  location?: string;
-  type?: string;
-  hostedBy?: string;
-  rsvp?: 'attending' | 'not_attending' | null;
-  createdBy?: string;
-}
+import { Event, EventDetails } from './EventTypes';
+import { getEventDetails, updateEventRsvp } from '../../services/events';
 
 interface EventDetailModalProps {
   open: boolean;
@@ -63,23 +52,106 @@ export default function EventDetailModal({
   onDelete,
   isPastEvent
 }: EventDetailModalProps) {
+  const [eventDetails, setEventDetails] = useState<EventDetails | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isRsvpLoading, setIsRsvpLoading] = useState(false);
+
+  // Convert EventDetails to Event for compatibility
+  const convertEventDetailsToEvent = (details: EventDetails): Event => {
+    return {
+      id: details.eventId,
+      title: details.title,
+      type: details.type as 'Networking' | 'Panel' | 'Workshop' | 'Competition' | 'Program' | 'Batch Reunion' | 'Conference' | 'Seminar',
+      date: new Date(details.startDate),
+      endDate: new Date(details.endDate),
+      time: new Date(details.startDate).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      }),
+      location: `${details.city}, ${details.state}, ${details.country}`,
+      attendees: details.attendeeCount,
+      maxAttendees: details.attendeeCount + 10, // Estimate max attendees
+      description: details.description,
+      isRegistered: details.rsvpStatus,
+      isFavorite: false,
+      organizer: details.createdByName,
+      createdBy: details.createdById.toString(),
+      hostedBy: details.createdByName,
+      rsvp: details.rsvpStatus ? 'attending' : 'not_attending',
+    };
+  };
+
+  // Fetch event details when modal opens
+  useEffect(() => {
+    if (open && event?.id) {
+      const fetchEventDetails = async () => {
+        try {
+          setIsLoading(true);
+          setError(null);
+          const response = await getEventDetails({ eventId: event.id });
+          setEventDetails(response.event);
+        } catch (err) {
+          console.error('Failed to fetch event details:', err);
+          setError(err instanceof Error ? err.message : 'Failed to fetch event details');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      fetchEventDetails();
+    }
+  }, [open, event?.id]);
+
   if (!event) return null;
 
-  const isOwner = event.createdBy === currentUser;
-  const isAttending = event.rsvp === 'attending';
+  // Use API data if available, otherwise fall back to prop data
+  const displayEvent = eventDetails ? convertEventDetailsToEvent(eventDetails) : event;
+  
+  // Check ownership using createdById from API data or createdBy from prop data
+  const isOwner = eventDetails 
+    ? eventDetails.createdById.toString() === currentUser
+    : displayEvent.createdBy === currentUser;
+    
+  const isAttending = displayEvent.rsvp === 'attending';
 
-  const handleRSVP = () => {
-    const newStatus = isAttending ? null : 'attending';
-    onRsvpUpdate(event.id, newStatus);
+  const handleRSVP = async () => {
+    try {
+      setIsRsvpLoading(true);
+      const newRsvpStatus = !isAttending; // Toggle RSVP status
+      
+      await updateEventRsvp({
+        eventId: displayEvent.id,
+        rsvp: newRsvpStatus
+      });
+      
+      // Update local state
+      const newStatus = newRsvpStatus ? 'attending' : 'not_attending';
+      onRsvpUpdate(displayEvent.id, newStatus);
+      
+      // If we have event details, update them too
+      if (eventDetails) {
+        setEventDetails({
+          ...eventDetails,
+          rsvpStatus: newRsvpStatus
+        });
+      }
+    } catch (error) {
+      console.error('Failed to update RSVP:', error);
+      // You could show a toast notification here
+    } finally {
+      setIsRsvpLoading(false);
+    }
   };
 
   const handleEdit = () => {
-    onEdit(event);
+    onEdit(displayEvent);
     onClose();
   };
 
   const handleDelete = () => {
-    onDelete(event.id);
+    onDelete(displayEvent.id);
     onClose();
   };
 
@@ -127,9 +199,9 @@ export default function EventDetailModal({
         }
       }}>
         <EventIcon sx={{ color: '#4c064c' }} />
-        {event.title}
+        {displayEvent.title}
         <Chip
-          label={event.type || 'Event'}
+          label={displayEvent.type || 'Event'}
           size="small"
           sx={{
             bgcolor: 'rgba(76, 6, 76, 0.2)',
@@ -153,15 +225,31 @@ export default function EventDetailModal({
       </DialogTitle>
 
       <DialogContent sx={{ p: 3, backgroundColor: '#1a1a1a' }}>
-        <Grid container spacing={3}>
+        {isLoading ? (
+          <Box sx={{ textAlign: 'center', py: 8 }}>
+            <Typography variant="h6" sx={{ color: '#cccccc' }}>
+              Loading event details...
+            </Typography>
+          </Box>
+        ) : error ? (
+          <Box sx={{ textAlign: 'center', py: 8 }}>
+            <Typography variant="h6" sx={{ color: '#ff6b6b', mb: 2 }}>
+              Error loading event details
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#999999' }}>
+              {error}
+            </Typography>
+          </Box>
+        ) : (
+          <Grid container spacing={3}>
           <Grid item xs={12} md={8}>
-            {event.description && (
+            {displayEvent.description && (
               <Box sx={{ mb: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#ffffff' }}>
                   Description
                 </Typography>
                 <Typography variant="body1" sx={{ color: '#cccccc', lineHeight: 1.6 }}>
-                  {event.description}
+                  {displayEvent.description}
                 </Typography>
               </Box>
             )}
@@ -180,7 +268,7 @@ export default function EventDetailModal({
                         Start Date
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
-                        {formatDate(event.date)}
+                        {formatDate(displayEvent.date)}
                       </Typography>
                     </Box>
                   </Box>
@@ -191,17 +279,17 @@ export default function EventDetailModal({
                     <TimeIcon sx={{ color: '#4c064c' }} />
                     <Box>
                       <Typography variant="body2" sx={{ color: '#999999', fontSize: '0.8rem' }}>
-                        {event.endDate ? 'Duration' : 'Time'}
+                        {displayEvent.endDate ? 'Duration' : 'Time'}
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
-                        {formatTime(event.date)}
-                        {event.endDate && ` - ${formatTime(event.endDate)}`}
+                        {formatTime(displayEvent.date)}
+                        {displayEvent.endDate && ` - ${formatTime(displayEvent.endDate)}`}
                       </Typography>
                     </Box>
                   </Box>
                 </Grid>
 
-                {event.endDate && (
+                {displayEvent.endDate && (
                   <Grid item xs={12} sm={6}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
                       <EventIcon sx={{ color: '#4c064c' }} />
@@ -210,7 +298,7 @@ export default function EventDetailModal({
                           End Date
                         </Typography>
                         <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
-                          {formatDate(event.endDate)}
+                          {formatDate(displayEvent.endDate)}
                         </Typography>
                       </Box>
                     </Box>
@@ -225,13 +313,13 @@ export default function EventDetailModal({
                         Location
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
-                        {event.location}
+                        {displayEvent.location}
                       </Typography>
                     </Box>
                   </Box>
                 </Grid>
 
-                {event.hostedBy && (
+                {displayEvent.hostedBy && (
                   <Grid item xs={12} sm={6}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
                       <PersonIcon sx={{ color: '#4c064c' }} />
@@ -240,7 +328,7 @@ export default function EventDetailModal({
                           Hosted By
                         </Typography>
                         <Typography variant="body1" sx={{ fontWeight: 500, color: '#ffffff' }}>
-                          {event.hostedBy}
+                          {displayEvent.hostedBy}
                         </Typography>
                       </Box>
                     </Box>
@@ -267,7 +355,8 @@ export default function EventDetailModal({
                       variant={isAttending ? "outlined" : "contained"}
                       fullWidth
                       onClick={handleRSVP}
-                      startIcon={isAttending ? <StarIcon /> : <StarBorderIcon />}
+                      disabled={isRsvpLoading}
+                      startIcon={isRsvpLoading ? null : (isAttending ? <StarIcon /> : <StarBorderIcon />)}
                       sx={{
                         ...(isAttending ? {
                           borderColor: '#4caf50',
@@ -285,10 +374,11 @@ export default function EventDetailModal({
                         textTransform: 'none',
                         fontWeight: 600,
                         py: 1.5,
-                        borderRadius: '8px'
+                        borderRadius: '8px',
+                        opacity: isRsvpLoading ? 0.7 : 1
                       }}
                     >
-                      {isAttending ? 'Attending' : 'RSVP'}
+                      {isRsvpLoading ? 'Updating...' : (isAttending ? 'Attending' : 'RSVP')}
                     </Button>
                   )}
 
@@ -356,6 +446,7 @@ export default function EventDetailModal({
             </Card>
           </Grid>
         </Grid>
+        )}
       </DialogContent>
     </Dialog>
   );

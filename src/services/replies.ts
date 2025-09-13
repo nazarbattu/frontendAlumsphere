@@ -1,7 +1,6 @@
 import { ApiReply, ReplyApiResponse, PostReplyRequest, PostReplyResponse, DeleteReplyResponse } from '../features/Blogs/BlogTypes';
-import { getBackendUrl } from '../config/api';
 
-const API_BASE_URL = getBackendUrl('/api');
+const API_BASE_URL = '/api/proxy';
 
 export interface GetRepliesParams {
   commentId: number;
@@ -15,22 +14,16 @@ export interface GetRepliesResponse {
 
 // Helper function to handle 401 logout
 const handleAuthError = () => {
-  localStorage.removeItem('authToken');
   window.location.href = '/login';
 };
 
 export async function getReplies(params: GetRepliesParams): Promise<GetRepliesResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const { commentId, page = 0, size = 10 } = params;
     const response = await fetch(`${API_BASE_URL}/blogs/comments/${commentId}/replies?page=${page}&size=${size}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -63,15 +56,10 @@ export async function getReplies(params: GetRepliesParams): Promise<GetRepliesRe
 
 export async function postReply(commentId: number, params: PostReplyRequest): Promise<PostReplyResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/comments/${commentId}/replies`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
@@ -107,15 +95,10 @@ export async function postReply(commentId: number, params: PostReplyRequest): Pr
 // Delete reply
 export async function deleteReply(replyId: number): Promise<DeleteReplyResponse> {
   try {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
     const response = await fetch(`${API_BASE_URL}/blogs/replies/${replyId}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });

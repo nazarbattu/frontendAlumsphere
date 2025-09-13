@@ -17,6 +17,7 @@ import {
   CircularProgress,
   Alert
 } from '@mui/material';
+import { useUser } from '@/contexts/UserContext';
 import CloseIcon from '@mui/icons-material/Close';
 import SendIcon from '@mui/icons-material/Send';
 import ReplyIcon from '@mui/icons-material/Reply';
@@ -62,6 +63,7 @@ interface CommentModalProps {
 }
 
 export default function CommentModal({ open, onClose, post, onLikePost, onCommentAdded }: CommentModalProps) {
+  const { user } = useUser();
   const [newComment, setNewComment] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [expandedReplies, setExpandedReplies] = useState<Set<string>>(new Set());
@@ -82,6 +84,9 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
   
   // State for posting comments
   const [isPostingComment, setIsPostingComment] = useState(false);
+  const [isReloadingComments, setIsReloadingComments] = useState(false);
+  const reloadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isPostingCommentRef = useRef(false);
 
   // Mock comments data with replies (keeping for backward compatibility)
   const [comments, setComments] = useState<Comment[]>([
@@ -136,6 +141,11 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
 
   // Load comments when modal opens
   useEffect(() => {
+    // Don't reload comments if we're in the middle of posting a comment
+    if (isPostingCommentRef.current) {
+      return;
+    }
+    
     if (open && post) {
       // Reset states when modal opens
       setApiComments([]);
@@ -147,16 +157,38 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
       setRepliesLoading(new Set());
       setRepliesError(new Map());
       setRepliesPagination(new Map());
+      setIsReloadingComments(false);
       
       // Load fresh comments
-      loadComments();
+      loadComments('useEffect');
     }
   }, [open, post]);
 
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (reloadingTimeoutRef.current) {
+        clearTimeout(reloadingTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Load initial comments
-  const loadComments = async () => {
-    if (!post) return;
+  const loadComments = async (source = 'unknown') => {
+    if (!post) {
+      return;
+    }
     
+    if (isReloadingComments) {
+      return;
+    }
+    
+    // Don't load comments if we're in the middle of posting a comment (unless it's from commentPosted)
+    if (isPostingCommentRef.current && source !== 'commentPosted') {
+      return;
+    }
+    
+    setIsReloadingComments(true);
     setIsLoadingComments(true);
     setCommentsError(null);
     try {
@@ -173,6 +205,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
       setCommentsError(error.message || 'Failed to load comments');
     } finally {
       setIsLoadingComments(false);
+      setIsReloadingComments(false);
     }
   };
 
@@ -342,7 +375,14 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
   const handleSubmitComment = async () => {
     if (!newComment.trim() || !post) return;
 
+    // Check if user is authenticated
+    if (!user) {
+      alert('Please log in to post comments');
+      return;
+    }
+
     setIsPostingComment(true);
+    isPostingCommentRef.current = true; // Set flag to prevent useEffect from running
     try {
       if (replyTo) {
         // Post reply using API
@@ -364,9 +404,20 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
 
         if (response.statusCode === '200') {
           // Comment posted successfully, reload comments to show the new one
-          await loadComments();
           setNewComment('');
-          onCommentAdded?.(Number(post.id)); // Call the prop if provided
+          
+          // Clear any existing timeout
+          if (reloadingTimeoutRef.current) {
+            clearTimeout(reloadingTimeoutRef.current);
+          }
+          
+          // Reload comments after a short delay to ensure database is updated
+          reloadingTimeoutRef.current = setTimeout(async () => {
+            await loadComments('commentPosted');
+            reloadingTimeoutRef.current = null;
+          }, 200);
+          
+          onCommentAdded?.(post.id.toString()); // Call the prop if provided
         }
       }
     } catch (error: any) {
@@ -375,6 +426,10 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
       alert(error.message || 'Failed to post comment/reply');
     } finally {
       setIsPostingComment(false);
+      // Reset the flag after a delay to allow useEffect to work normally
+      setTimeout(() => {
+        isPostingCommentRef.current = false;
+      }, 500);
     }
   };
 
@@ -666,13 +721,14 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
                           </Avatar>
                           <Box sx={{ flex: 1, display: 'flex', gap: 1, alignItems: 'flex-end' }}>
                             <TextField
-                              placeholder="Write a reply..."
+                              placeholder={!user ? "Please log in to reply..." : "Write a reply..."}
                               value={newComment}
                               onChange={(e) => setNewComment(e.target.value)}
                               size="small"
                               fullWidth
                               multiline
                               maxRows={3}
+                              disabled={!user}
                               sx={{
                                 '& .MuiOutlinedInput-root': {
                                   borderRadius: 2,
@@ -683,7 +739,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
                             <Button
                               variant="contained"
                               onClick={handleSubmitComment}
-                              disabled={!newComment.trim() || isPostingComment}
+                              disabled={!user || !newComment.trim() || isPostingComment}
                               size="small"
                               sx={{
                                 bgcolor: '#8e24aa',
@@ -891,13 +947,14 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
             </Avatar>
             <Box sx={{ flex: 1, display: 'flex', gap: 2, alignItems: 'flex-end' }}>
               <TextField
-                placeholder={replyTo ? "Write a reply..." : "Add a comment..."}
+                placeholder={!user ? "Please log in to comment..." : (replyTo ? "Write a reply..." : "Add a comment...")}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 multiline
                 maxRows={3}
                 fullWidth
                 size="small"
+                disabled={!user}
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
@@ -908,7 +965,7 @@ export default function CommentModal({ open, onClose, post, onLikePost, onCommen
               <Button
                 variant="contained"
                 onClick={handleSubmitComment}
-                disabled={!newComment.trim() || isPostingComment}
+                disabled={!user || !newComment.trim() || isPostingComment}
                 startIcon={<SendIcon />}
                 sx={{
                   bgcolor: '#8e24aa',

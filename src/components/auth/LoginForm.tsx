@@ -43,7 +43,6 @@ import {
   sendLoginOtp,
   verifyLoginOtp,
   submitOnboarding,
-  storeAuthToken,
   type OnboardingData as BackendOnboardingData,
 } from '@/services/auth';
 
@@ -303,10 +302,7 @@ export default function LoginForm() {
           
           setActiveStep(2);
         } else {
-          // User already completed onboarding (onboarding is true) - store token and redirect to blogs
-          storeAuthToken(accessToken);
-          
-          // Also store token in HTTP-only cookie
+          // User already completed onboarding (onboarding is true) - store token in HTTP-only cookie and redirect to blogs
           try {
             await fetch('/api/auth/store-token', {
               method: 'POST',
@@ -441,11 +437,8 @@ export default function LoginForm() {
       const backendResponse = await submitOnboarding(backendData, authTokens?.accessToken || '');
       
       if (backendResponse.success) {
-        // Store auth token only when onboarding is successful
+        // Store auth token in HTTP-only cookie when onboarding is successful
         if (authTokens) {
-          storeAuthToken(authTokens.accessToken);
-          
-          // Also store token in HTTP-only cookie
           try {
             await fetch('/api/auth/store-token', {
               method: 'POST',
