@@ -17,7 +17,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CommentModal from './CommentModal';
 import LoadingOverlay from '../UI/LoadingOverlay';
 import ErrorOverlay from '../UI/ErrorOverlay';
-import { getUserById, User } from '@/services/users';
+import { getCollegeUserById, CollegeUser } from '@/services/users';
 import { useToast } from '@/components/UI/Toast';
 
 interface Post {
@@ -99,8 +99,13 @@ export default function ProfileModal({ open, onClose, userId }: ProfileModalProp
     setLoading(true);
     setError(null);
     try {
-      const response = await getUserById(userId);
-      const transformedData = transformUserForModal(response.data.user);
+      const response = await getCollegeUserById(userId);
+      // Since the API returns a list, we take the first user
+      const user = response.data.users[0];
+      if (!user) {
+        throw new Error('User not found');
+      }
+      const transformedData = transformUserForModal(user);
       setUserData(transformedData);
     } catch (err: any) {
       console.error('Error fetching user:', err);
@@ -112,32 +117,27 @@ export default function ProfileModal({ open, onClose, userId }: ProfileModalProp
     }
   };
 
-  // Transform User data to ProfileModal format
-  const transformUserForModal = (user: User) => {
-    const fullName = `${user.profile?.firstName || ''} ${user.profile?.middleName || ''} ${user.profile?.lastName || ''}`.trim();
+  // Transform CollegeUser data to ProfileModal format
+  const transformUserForModal = (user: CollegeUser) => {
+    const fullName = `${user.firstName || ''} ${user.middleName || ''} ${user.lastName || ''}`.trim();
     
     return {
       name: fullName || 'N/A',
-      avatar: undefined, // No profilePicture in UserProfile type
-      headline: 'Alumni', // No headline in UserProfile type
-      location: getUserLocation(user),
-      experience: user.profile?.professional?.map(exp => ({
-        company: exp.company || 'N/A',
-        position: exp.position || 'N/A',
-        from: formatExperienceDate(exp.startDate, false),
-        to: formatExperienceDate(exp.endDate, true)
-      })) || [],
-      education: user.profile?.collegeEducation ? [{
-        college: user.profile.collegeEducation.institution || 'N/A',
-        degree: user.profile.collegeEducation.course || 'N/A', // Use course instead of degree
-        specialization: user.profile.collegeEducation.fieldOfStudy || 'N/A',
-        from: user.profile.collegeEducation.startYear?.toString() || 'N/A',
-        to: user.profile.collegeEducation.endYear?.toString() || 'N/A'
-      }] : [],
+      avatar: user.photoUrl || undefined,
+      headline: 'Alumni',
+      location: user.currentLocation || 'Not specified',
+      experience: [], // No professional experience in CollegeUser type
+      education: [{
+        college: 'College', // Not available in CollegeUser type
+        degree: user.fieldOfStudy || 'N/A',
+        specialization: user.fieldOfStudy || 'N/A',
+        from: 'N/A', // Not available in CollegeUser type
+        to: user.endYear || 'N/A'
+      }],
       social: {
-        linkedin: 'N/A', // No social in UserProfile type
-        twitter: 'N/A', // No social in UserProfile type
-        email: user.email || 'N/A'
+        linkedin: user.linkedInId || 'N/A',
+        twitter: 'N/A', // Not available in CollegeUser type
+        email: user.emailId || 'N/A'
       },
       posts: [], // Not in API response
       jobPostings: [] // Not in API response
@@ -145,18 +145,8 @@ export default function ProfileModal({ open, onClose, userId }: ProfileModalProp
   };
 
   // Helper function to get user's location
-  const getUserLocation = (user: User): string => {
-    if (user.profile.location) {
-      const { city, state, country } = user.profile.location;
-      return [city, state, country].filter(Boolean).join(', ') || 'Not specified';
-    }
-    
-    if (user.profile.professional && user.profile.professional.length > 0) {
-      const { city, state, country } = user.profile.professional[0].location;
-      return [city, state, country].filter(Boolean).join(', ') || 'Not specified';
-    }
-    
-    return 'Not specified';
+  const getUserLocation = (user: CollegeUser): string => {
+    return user.currentLocation || 'Not specified';
   };
 
   // Post interaction handlers

@@ -256,6 +256,8 @@ export async function getCollegeUsers(
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache'
       },
     });
 
@@ -276,6 +278,70 @@ export async function getCollegeUsers(
     }
   } catch (error) {
     console.error('Get college users error:', error);
+    throw error;
+  }
+}
+
+// Get field of study options
+export async function getFieldOfStudyOptions(): Promise<GetBatchesResponse> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/college/field-of-study`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Authentication failed. Please login again.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: GetBatchesResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to fetch field of study options');
+    }
+  } catch (error) {
+    console.error('Get field of study options error:', error);
+    throw error;
+  }
+}
+
+// Get college user by ID
+export async function getCollegeUserById(userId: string): Promise<GetCollegeUsersResponse> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/college/${userId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Authentication failed. Please login again.');
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data: GetCollegeUsersResponse = await response.json();
+    
+    if (data.statusCode === '200') {
+      return data;
+    } else {
+      throw new Error(data.message || 'Failed to fetch college user');
+    }
+  } catch (error) {
+    console.error('Get college user by ID error:', error);
     throw error;
   }
 }
