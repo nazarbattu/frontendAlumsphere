@@ -189,19 +189,43 @@ export default function PeoplePage() {
     loadUsers(0, false);
   };
 
-  useEffect(() => {
-    loadUsers(0, false);
-    loadFilterOptions();
-  }, []);
+// Initial load - sequential
+useEffect(() => {
+  const init = async () => {
+  try {
+      // First load users
+      await loadUsers(0, false);
 
-   // Reload users when search query or filters change
-   useEffect(() => {
-     const timeoutId = setTimeout(() => {
-       applyFilters();
-     }, 500); // Debounce search
-     
-     return () => clearTimeout(timeoutId);
-   }, [searchQuery, filters.batch, filters.branch]);
+      // Then load filter options
+      await loadFilterOptions();
+    } catch (err) {
+      console.error("Error during initial load:", err);
+    }
+  };
+
+  init();
+}, []); // run only once on mount
+
+// Track if initial load is complete to prevent duplicate calls
+const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+
+// Update initial load complete flag
+useEffect(() => {
+  if (!loading && !error) {
+    setInitialLoadComplete(true);
+  }
+}, [loading, error]);
+
+// Reload users when search query or filters change (only after initial load)
+useEffect(() => {
+  // Only run if initial load is complete and there are actual changes
+  if (!initialLoadComplete) return;
+  
+  const timeoutId = setTimeout(() => {
+    applyFilters();
+  }, 500); // Debounce search
+  return () => clearTimeout(timeoutId);
+}, [searchQuery, filters.batch, filters.branch, initialLoadComplete]);
 
   const handleFilterChange = (field: string, value: string) => {
     setFilters(prev => ({
