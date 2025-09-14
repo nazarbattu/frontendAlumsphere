@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBackendUrl } from '@/config/api';
 
-export async function GET(request: NextRequest) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { jobId: string } }
+) {
   try {
     const token = request.cookies.get('authToken')?.value;
     
@@ -9,17 +12,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const page = searchParams.get('page') || '1';
-    const limit = searchParams.get('limit') || '15';
-
-    // Build query string without cache-busting parameters
-    const queryParams = new URLSearchParams();
-    queryParams.set('page', page);
-    queryParams.set('limit', limit);
+    const { jobId } = params;
 
     const response = await fetch(
-      `${getBackendUrl('/api')}/job-board/post?${queryParams.toString()}`,
+      `${getBackendUrl('/api')}/jobs/${jobId}`,
       {
         method: 'GET',
         headers: {
@@ -30,9 +26,16 @@ export async function GET(request: NextRequest) {
     );
 
     const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return NextResponse.json(data, { 
+      status: response.status,
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
+    });
   } catch (error) {
-    console.error('Get job posts proxy error:', error);
+    console.error('Get job details proxy error:', error);
     return NextResponse.json(
       { 
         statusCode: '10001', 
@@ -44,7 +47,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { jobId: string } }
+) {
   try {
     const token = request.cookies.get('authToken')?.value;
     
@@ -52,20 +58,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const formData = await request.formData();
+    const { jobId } = params;
 
-    const response = await fetch(`${getBackendUrl('/api')}/job-board/post`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: formData,
-    });
+    const response = await fetch(
+      `${getBackendUrl('/api')}/jobs/${jobId}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
 
     const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return NextResponse.json(data, { 
+      status: response.status,
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
+    });
   } catch (error) {
-    console.error('Create job post proxy error:', error);
+    console.error('Delete job proxy error:', error);
     return NextResponse.json(
       { 
         statusCode: '10001', 

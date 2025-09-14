@@ -180,7 +180,7 @@ const ClearbitCompanySearch: React.FC<ClearbitCompanySearchProps> = ({
               },
             },
             '& .MuiInputLabel-root': {
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               fontSize: { xs: '0.9rem', sm: '1rem' },
               fontWeight: 500,
               '&.Mui-focused': {
@@ -188,9 +188,9 @@ const ClearbitCompanySearch: React.FC<ClearbitCompanySearchProps> = ({
               },
             },
             '& .MuiInputBase-input': {
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               '&::placeholder': {
-                color: 'var(--disabled)',
+                color: '#666666',
                 opacity: 1,
               },
             },
@@ -216,16 +216,16 @@ const ClearbitCompanySearch: React.FC<ClearbitCompanySearchProps> = ({
             <BusinessIcon sx={{ fontSize: 20, color: '#666' }} />
           </Avatar>
           <Box sx={{ flex: 1 }}>
-            <Box sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
+            <Box sx={{ fontWeight: 600, fontSize: '0.9rem', color: '#1a1a1a' }}>
               {option.name}
             </Box>
             {option.description && (
-              <Box sx={{ fontSize: '0.8rem', color: '#666', mt: 0.5 }}>
+              <Box sx={{ fontSize: '0.8rem', color: '#666666', mt: 0.5 }}>
                 {option.description}
               </Box>
             )}
             {option.domain && (
-              <Box sx={{ fontSize: '0.7rem', color: '#999', mt: 0.25 }}>
+              <Box sx={{ fontSize: '0.7rem', color: '#888888', mt: 0.25 }}>
                 {option.domain}
               </Box>
             )}

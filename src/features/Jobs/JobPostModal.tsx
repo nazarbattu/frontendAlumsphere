@@ -37,7 +37,7 @@ const inputFieldStyles = (hasError?: boolean) => ({
     },
   },
   '& .MuiInputLabel-root': {
-    color: hasError ? 'var(--error)' : 'var(--text-primary)',
+    color: hasError ? 'var(--error)' : '#1a1a1a',
     fontSize: { xs: '0.9rem', sm: '1rem' },
     fontWeight: 500,
     '&.Mui-focused': {
@@ -45,9 +45,9 @@ const inputFieldStyles = (hasError?: boolean) => ({
     },
   },
   '& .MuiInputBase-input': {
-    color: 'var(--text-primary)',
+    color: '#1a1a1a',
     '&::placeholder': {
-      color: 'var(--disabled)',
+      color: '#666666',
       opacity: 1,
     },
   },
@@ -57,7 +57,7 @@ const inputFieldStyles = (hasError?: boolean) => ({
 const labelStyles = {
   fontWeight: 600,
   mb: 1,
-  color: 'var(--text-primary)',
+  color: '#1a1a1a',
   fontSize: { xs: '0.9rem', sm: '1rem' },
   display: 'flex',
   alignItems: 'center',
@@ -139,9 +139,15 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
       case 'position':
         return value.trim() ? '' : 'Job position is required';
       case 'expFrom':
-        return value.trim() ? '' : 'Experience from is required';
+        if (!value.trim()) return 'Experience from is required';
+        const fromValue = parseInt(value);
+        if (isNaN(fromValue) || fromValue < 0) return 'Experience from must be 0 or greater';
+        return '';
       case 'expTo':
-        return value.trim() ? '' : 'Experience to is required';
+        if (!value.trim()) return 'Experience to is required';
+        const toValue = parseInt(value);
+        if (isNaN(toValue) || toValue < 1) return 'Experience to must be 1 or greater';
+        return '';
       case 'jobLink':
         if (!value.trim()) return 'Job link is required';
         try {
@@ -213,6 +219,23 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
     setFiles(prev => prev.filter((_, i) => i !== idx));
   };
 
+  const handleClearForm = () => {
+    setCompany('');
+    setSelectedCompany(null);
+    setCompanyLogo('');
+    setPosition('');
+    setExpFrom('');
+    setExpTo('');
+    setJobLink('');
+    setMode('');
+    setLocation('');
+    setSelectedLocation(null);
+    setDescription('');
+    setFiles([]);
+    setLocationData({});
+    setErrors({});
+  };
+
   const handleOpenPdf = (file: File) => {
     const url = URL.createObjectURL(file);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -242,6 +265,16 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
       }
     });
 
+    // Cross-validation: experience from <= experience to
+    if (expFrom && expTo) {
+      const fromValue = parseInt(expFrom);
+      const toValue = parseInt(expTo);
+      if (!isNaN(fromValue) && !isNaN(toValue) && fromValue > toValue) {
+        newErrors.expFrom = 'Experience from must be less than or equal to experience to';
+        newErrors.expTo = 'Experience to must be greater than or equal to experience from';
+      }
+    }
+
     // If there are validation errors, show them and don't proceed
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -251,39 +284,34 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
     setLoading(true);
 
     try {
-      // Create FormData
-      const formData = new FormData();
-      
-      // Company data
-      formData.append('company', JSON.stringify({
+      // Prepare job data for new API
+      const jobData = {
         company: company,
-        logo: companyLogo || ''
-      }));
-      
-      // Position
-      formData.append('position', position);
-      
-      // Experience (use min as max if max is not provided)
-      formData.append('experience', JSON.stringify({
-        min: parseInt(expFrom),
-        max: expTo ? parseInt(expTo) : parseInt(expFrom)
-      }));
-      
-      // Mode
-      formData.append('mode', mode);
-      
-      // Status (always active for new jobs)
-      formData.append('status', 'active');
-      
-      // Job link
-      formData.append('jobLink', jobLink);
-      
-      // Description
-      formData.append('description', description);
+        position: position,
+        mode: mode.toUpperCase(), // Convert to uppercase as required by API
+        companyLogo: companyLogo || undefined,
+        experienceMin: parseInt(expFrom),
+        experienceMax: parseInt(expTo),
+        jobLink: jobLink || undefined,
+        city: locationData.city || undefined,
+        state: locationData.state || undefined,
+        country: locationData.country || undefined,
+        description: description || undefined,
+        files: files.length > 0 ? files.map(f => f.name).join(',') : undefined,
+      };
 
       // Call API based on mode
       let response;
       if (editMode && jobId) {
+        // For edit mode, still use the old API for now
+        const formData = new FormData();
+        formData.append('company', JSON.stringify({ company: company, logo: companyLogo || '' }));
+        formData.append('position', position);
+        formData.append('experience', JSON.stringify({ min: parseInt(expFrom), max: parseInt(expTo) }));
+        formData.append('mode', mode);
+        formData.append('status', 'active');
+        formData.append('jobLink', jobLink);
+        formData.append('description', description);
         response = await updateJobPost(jobId, formData);
         showToast('Job updated successfully!', 'success');
         
@@ -308,20 +336,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
         };
         
         // Reset form
-        setCompany('');
-        setSelectedCompany(null);
-        setCompanyLogo('');
-        setPosition('');
-        setExpFrom('');
-        setExpTo('');
-        setJobLink('');
-        setMode('');
-        setLocation('');
-        setSelectedLocation(null);
-        setDescription('');
-        setFiles([]);
-        setLocationData({});
-        setErrors({});
+        handleClearForm();
         
         // Close modal
         onClose();
@@ -331,31 +346,36 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
           onJobPosted(updatedJobData);
         }
       } else {
-        response = await createJobPost(formData);
+        response = await createJobPost(jobData);
         showToast('Job posted successfully!', 'success');
         
         // Reset form
-        setCompany('');
-        setSelectedCompany(null);
-        setCompanyLogo('');
-        setPosition('');
-        setExpFrom('');
-        setExpTo('');
-        setJobLink('');
-        setMode('');
-        setLocation('');
-        setSelectedLocation(null);
-        setDescription('');
-        setFiles([]);
-        setLocationData({});
-        setErrors({});
+        handleClearForm();
         
         // Close modal
         onClose();
         
-        // Refresh job list
+        // Refresh job list - map the new response format
         if (onJobPosted) {
-          onJobPosted(response.data.jobPost);
+          const mappedJob = {
+            id: response.data.jobId.toString(),
+            title: response.data.position,
+            company: response.data.company,
+            companyLogo: response.data.companyLogo,
+            location: `${response.data.city}, ${response.data.state}, ${response.data.country}`,
+            type: response.data.mode.toLowerCase(),
+            experience: `${response.data.experienceMin}-${response.data.experienceMax} years`,
+            experienceMin: response.data.experienceMin,
+            experienceMax: response.data.experienceMax,
+            jobLink: response.data.jobLink,
+            description: response.data.description,
+            postedBy: response.data.postedByName,
+            postedById: response.data.postedById.toString(),
+            createdBy: response.data.postedById.toString(),
+            status: response.data.status.toLowerCase(),
+            files: response.data.files ? response.data.files.split(',') : []
+          };
+          onJobPosted(mappedJob);
         }
       }
       
@@ -431,7 +451,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
         pt: 0, 
         maxHeight: '70vh', 
         overflowY: 'auto', 
-        background: 'var(--background)', 
+        background: 'white', 
         borderBottomLeftRadius: '16px', 
         borderBottomRightRadius: '16px', 
         p: 0 
@@ -496,14 +516,10 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
                   fullWidth
                   value={expFrom}
                   onChange={e => {
-                    let value = parseInt(e.target.value) || 0;
-                    // Enforce minimum value of 0
-                    value = Math.max(value, 0);
-                    setExpFrom(value.toString());
-                    // Update "to" value if it's less than the new "from" value
-                    const currentTo = parseInt(expTo) || 0;
-                    if (currentTo <= value) {
-                      setExpTo((value + 1).toString());
+                    const inputValue = e.target.value;
+                    // Only allow digits
+                    if (inputValue === '' || /^\d+$/.test(inputValue)) {
+                      setExpFrom(inputValue);
                     }
                   }}
                   placeholder="From"
@@ -518,18 +534,10 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
                   value={expTo}
                   onChange={e => {
                     const inputValue = e.target.value;
-                    // Allow empty input for better UX
-                    if (inputValue === '') {
-                      setExpTo('');
-                      return;
+                    // Only allow digits
+                    if (inputValue === '' || /^\d+$/.test(inputValue)) {
+                      setExpTo(inputValue);
                     }
-                    
-                    let value = parseInt(inputValue) || 0;
-                    const fromValue = parseInt(expFrom) || 0;
-                    // Enforce minimum value of "From" value + 1
-                    const minValue = fromValue + 1;
-                    value = Math.max(value, minValue);
-                    setExpTo(value.toString());
                   }}
                   placeholder="To"
                   type="number"
@@ -748,7 +756,7 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
                       mt: 1, 
                       textAlign: 'center', 
                       wordBreak: 'break-all',
-                      color: 'var(--text-primary)',
+                      color: '#1a1a1a',
                       fontSize: '0.75rem',
                       fontWeight: 500,
                     }}>
@@ -766,15 +774,50 @@ const JobPostModal: React.FC<JobPostModalProps> = ({ open, onClose, onJobPosted,
           </Box>
         </Box>
         
-        {/* Post Button Section with theme colors */}
+        {/* Button Section with theme colors */}
         <Box sx={{ 
           display: 'flex', 
           justifyContent: 'flex-end', 
+          alignItems: 'center',
+          gap: 2,
           borderTop: '1px solid var(--border)',
           borderRadius: '0 0 16px 16px', 
           p: { xs: 1.5, sm: 2 }, 
           mt: 0 
         }}>
+          <Button
+            variant="outlined"
+            disabled={loading}
+            onClick={handleClearForm}
+            sx={{ 
+              borderColor: 'var(--border)',
+              color: '#666666',
+              textTransform: 'none', 
+              fontWeight: 600, 
+              borderRadius: '12px', 
+              minWidth: 120,
+              px: 3,
+              py: 1.25,
+              fontSize: { xs: '0.9rem', sm: '1rem' },
+              '&:hover': { 
+                borderColor: 'var(--primary)',
+                color: 'var(--primary)',
+                backgroundColor: 'rgba(51, 5, 54, 0.04)',
+                transform: 'translateY(-1px)',
+                boxShadow: 'var(--shadow-sm)'
+              },
+              '&:disabled': {
+                borderColor: 'var(--disabled)',
+                color: 'var(--disabled)',
+                transform: 'none',
+                boxShadow: 'none'
+              },
+              transition: 'all var(--transition-fast)',
+            }}
+          >
+            Clear All
+          </Button>
+          
           <Button
             variant="contained"
             disabled={loading}
