@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from 'react';
+import { useUser } from './UserContext';
 
 // Types for chat functionality
 export interface ChatMessage {
@@ -50,7 +51,7 @@ interface ChatContextType {
   isTyping: boolean;
   currentUser: string;
   messagesEndRef: React.RefObject<HTMLDivElement>;
-  sendMessage: (html: string, replyTo?: ReplyTo, files?: any[]) => void;
+  sendMessage: (html: string, replyTo?: ReplyTo, files?: File[]) => void;
   editMessage: (msgId: string, html: string, files?: any[]) => void;
   addReaction: (msgId: string, emoji: string, user: string) => void;
   removeReaction: (msgId: string, emoji: string, user: string) => void;
@@ -72,9 +73,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [editMode, setEditMode] = useState<EditMode | null>(null);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { user } = useUser();
+  
+  // Track recent messages to prevent duplicates
+  const recentMessagesRef = useRef<Set<string>>(new Set());
 
-  // Mock current user - replace with actual user from UserContext later
-  const currentUser = "John Doe";
+  // Get current user name from UserContext, fallback to "Anonymous" if not available
+  const currentUser = user?.userName || "Anonymous";
+
+  // Debug: Log when user data changes
+  useEffect(() => {
+    console.log('ChatContext: User data updated:', user);
+    console.log('ChatContext: Current user name:', currentUser);
+  }, [user, currentUser]);
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
@@ -106,17 +117,51 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  // Helper function to create a unique message identifier
+  const createMessageId = (html: string, timestamp: string) => {
+    return `${currentUser}-${html}-${timestamp}`;
+  };
+
   // Send message function
-  const sendMessage = useCallback((html: string, replyTo?: ReplyTo, files?: any[]) => {
+  const sendMessage = useCallback((html: string, replyTo?: ReplyTo, files?: File[]) => {
+    const timestamp = formatTime();
+    const messageId = createMessageId(html, timestamp);
+    
+    // Check if this exact message was recently sent
+    if (recentMessagesRef.current.has(messageId)) {
+      console.log('Preventing duplicate message in ChatContext:', messageId);
+      return;
+    }
+    
+    // Add to recent messages set
+    recentMessagesRef.current.add(messageId);
+    
+    // Clean up old messages from the set after 5 seconds
+    setTimeout(() => {
+      recentMessagesRef.current.delete(messageId);
+    }, 5000);
+
+    // Process files if provided
+    const processedFiles = files?.map((file, index) => ({
+      id: `${Date.now()}-${index}`,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      url: URL.createObjectURL(file), // Create object URL for preview
+      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+    })) || [];
+
     const newMessage: ChatMessage = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       user: currentUser,
       html,
-      timestamp: formatTime(),
+      timestamp,
       isCurrentUser: true,
       replyTo,
-      files,
+      files: processedFiles,
     };
+
+    console.log('Sending message as:', currentUser, 'with ID:', newMessage.id, 'Files:', processedFiles.length);
 
     const today = getTodayString();
     
@@ -125,6 +170,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const todaySection = newMessages.find(section => section.date === today);
       
       if (todaySection) {
+        // Additional check: don't add if the last message is identical
+        const lastMessage = todaySection.messages[todaySection.messages.length - 1];
+        if (lastMessage && 
+            lastMessage.user === currentUser && 
+            lastMessage.html === html && 
+            lastMessage.timestamp === timestamp) {
+          console.log('Preventing duplicate message in state update');
+          return prev;
+        }
         todaySection.messages.push(newMessage);
       } else {
         newMessages.push({
@@ -169,22 +223,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const newMessages = [...prev];
       
       for (const section of newMessages) {
-        const message = section.messages.find(msg => msg.id === msgId);
-        if (message) {
-          if (!message.reactions) {
-            message.reactions = [];
-          }
+        const messageIndex = section.messages.findIndex(msg => msg.id === msgId);
+        if (messageIndex !== -1) {
+          const message = section.messages[messageIndex];
+          const existingReaction = message.reactions?.find(r => r.emoji === emoji);
           
-          const existingReaction = message.reactions.find(r => r.emoji === emoji);
           if (existingReaction) {
             if (!existingReaction.users.includes(user)) {
               existingReaction.users.push(user);
             }
           } else {
-            message.reactions.push({
-              emoji,
-              users: [user]
-            });
+            if (!message.reactions) message.reactions = [];
+            message.reactions.push({ emoji, users: [user] });
           }
           break;
         }
@@ -200,13 +250,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const newMessages = [...prev];
       
       for (const section of newMessages) {
-        const message = section.messages.find(msg => msg.id === msgId);
-        if (message && message.reactions) {
-          const reaction = message.reactions.find(r => r.emoji === emoji);
+        const messageIndex = section.messages.findIndex(msg => msg.id === msgId);
+        if (messageIndex !== -1) {
+          const message = section.messages[messageIndex];
+          const reaction = message.reactions?.find(r => r.emoji === emoji);
+          
           if (reaction) {
             reaction.users = reaction.users.filter(u => u !== user);
             if (reaction.users.length === 0) {
-              message.reactions = message.reactions.filter(r => r.emoji !== emoji);
+              message.reactions = message.reactions?.filter(r => r.emoji !== emoji);
             }
           }
           break;
@@ -221,7 +273,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const connectToChat = useCallback((chatId: string) => {
     setCurrentChatId(chatId);
     // TODO: Implement socket connection here
-    console.log(`Connecting to chat: ${chatId}`);
+    console.log('Connecting to chat:', chatId);
   }, []);
 
   // Disconnect from chat (for future socket integration)
@@ -244,7 +296,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             timestamp: '9:00 AM',
             isCurrentUser: false,
             reactions: [
-              { emoji: '👋', users: ['John Doe', 'Bob Smith'] },
+              { emoji: '👋', users: [currentUser, 'Bob Smith'] },
               { emoji: '🎉', users: ['Alice Johnson'] }
             ]
           },

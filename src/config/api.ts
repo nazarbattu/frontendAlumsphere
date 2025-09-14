@@ -1,35 +1,33 @@
-// API Configuration
+// Centralized API Configuration
+// This file manages all API URLs for easy deployment changes
+
 export const API_CONFIG = {
-  // Backend API URL - update this to match your backend server URL
-  BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api',
+  // Backend API URL - can be overridden by environment variables
+  BACKEND_URL: process.env.BACKEND_API_URL || 'http://localhost:8080',
   
-  // API Endpoints
+  // Frontend API routes (Next.js API routes)
+  FRONTEND_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+  
+  // API endpoints
   ENDPOINTS: {
     AUTH: {
-      LOGIN_OTP: '/auth/login-otp',
-      LOGIN: '/auth/login',
+      SEND_OTP: '/auth/send-otp',
+      STUDENT_LOGIN: '/auth/student-login',
       LOGOUT: '/auth/logout',
-      REFRESH_TOKEN: '/auth/refresh-token',
-    },
-    USER: {
-      PROFILE: '/user/profile',
-      UPDATE: '/user/update',
-      ONBOARDING: '/user/onboarding',
-      USERS: '/user/',
-      USER_DETAIL: '/user/:userId',
-      ME: '/user/me',
-    },
-    COLLEGE: {
-      CREATE: '/app/dashboard/college',
-      BULK_UPLOAD: '/admin/college/:collegeId/bulk-upload/user',
+      USER_INFO: '/auth/user-info',
+      CURRENT_USER_DATA: '/auth/current-user-data',
+      EDIT_USER_DATA: '/auth/edit-user-data',
+      COMPLETE_ONBOARDING: '/auth/complete-onboarding',
     },
   },
-  
-  // Request timeout in milliseconds
-  TIMEOUT: 10000,
-  
-  // Default headers
-  DEFAULT_HEADERS: {
-    'Content-Type': 'application/json',
-  },
-};
+} as const;
+
+// Helper function to get full backend API URL
+export function getBackendUrl(endpoint: string): string {
+  return `${API_CONFIG.BACKEND_URL}${endpoint}`;
+}
+
+// Helper function to get full frontend API URL
+export function getFrontendApiUrl(endpoint: string): string {
+  return `${API_CONFIG.FRONTEND_API_URL}/api${endpoint}`;
+}

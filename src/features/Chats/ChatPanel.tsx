@@ -1,11 +1,11 @@
+'use client'
+
 import React from 'react';
-import { Box } from '@mui/material';
-import ChatHeader from './ChatHeader';
+import { Box, Typography, Avatar, IconButton } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import ChatMessages from './ChatMessages';
 import ChatInput from './ChatInput';
-// TODO: These components don't exist in the project yet - uncomment when implemented
-// import UserProfileSidebar from '@/features/profile/UserProfileSidebar';
-// import ProfileModal from '@/features/profile/ProfileModal';
+import SimpleProfileModal from '@/components/shared/SimpleProfileModal';
 
 interface ChatPanelProps {
   name: string;
@@ -15,72 +15,87 @@ interface ChatPanelProps {
 }
 
 const ChatPanel: React.FC<ChatPanelProps> = ({ name, avatarUrl, isGroup, memberCount }) => {
-  // TODO: These state variables are for profile functionality that doesn't exist yet
-  // const [sidebarOpen, setSidebarOpen] = React.useState(false);
-  // const [selectedUser, setSelectedUser] = React.useState<any>(null);
-  // const [profileModalOpen, setProfileModalOpen] = React.useState(false);
+  const [profileModalOpen, setProfileModalOpen] = React.useState(false);
+  const [selectedUserName, setSelectedUserName] = React.useState<string>('');
 
   const handleUserClick = (user: any) => {
-    // TODO: Implement user profile functionality when components are available
-    console.log('User clicked:', user);
-    // setSelectedUser(user);
-    // setSidebarOpen(true);
+    setSelectedUserName(user.name);
+    setProfileModalOpen(true);
   };
 
-  // TODO: These functions are for profile functionality that doesn't exist yet
-  // const handleCloseSidebar = () => {
-  //   setSidebarOpen(false);
-  // };
-
-  // const handleViewProfile = () => {
-  //   setProfileModalOpen(true);
-  // };
-
-  // const handleCloseProfileModal = () => {
-  //   setProfileModalOpen(false);
-  // };
+  const handleCloseProfileModal = () => {
+    setProfileModalOpen(false);
+    setSelectedUserName('');
+  };
 
   return (
     <>
-      <Box sx={{
-        display: 'flex',
-        flexDirection: 'column',
+      <Box sx={{ 
+        display: 'flex', 
+        flexDirection: 'column', 
         height: '100%',
-        bgcolor: '#fff',
-        borderRadius: 0,
-        boxShadow: 0,
-        overflow: 'hidden'
+        bgcolor: '#fff'
       }}>
-        <ChatHeader name={name} avatarUrl={avatarUrl} isGroup={isGroup} memberCount={memberCount} />
+        {/* Header */}
+        <Box sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          p: 2,
+          borderBottom: '1px solid #e0e0e0',
+          bgcolor: '#faf6fa'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Avatar 
+              src={avatarUrl}
+              sx={{ 
+                width: 40, 
+                height: 40, 
+                bgcolor: '#4c064c',
+                color: '#fff'
+              }}
+            >
+              {name[0]}
+            </Avatar>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: '#333' }}>
+                {name}
+              </Typography>
+              {isGroup && memberCount && (
+                <Typography variant="body2" color="text.secondary">
+                  {memberCount} members
+                </Typography>
+              )}
+            </Box>
+          </Box>
+          
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton size="small">
+              <MoreVertIcon />
+            </IconButton>
+          </Box>
+        </Box>
+
+        {/* Messages */}
         <Box sx={{ 
           flex: 1, 
-          overflow: 'hidden', 
-          display: 'flex', 
-          flexDirection: 'column',
-          minHeight: 0 // Important for flex child to shrink properly
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column'
         }}>
           <ChatMessages onUserClick={handleUserClick} />
         </Box>
-        <Box sx={{ flexShrink: 0 }}>
-          <ChatInput />
-        </Box>
+
+        {/* Input */}
+        <ChatInput />
       </Box>
-      
-      {/* TODO: Uncomment when UserProfileSidebar component is implemented */}
-      {/* <UserProfileSidebar
-        open={sidebarOpen}
-        onClose={handleCloseSidebar}
-        user={selectedUser}
-        onSendDM={() => {}}
-        onViewProfile={handleViewProfile}
-      /> */}
-      
-      {/* TODO: Uncomment when ProfileModal component is implemented */}
-      {/* <ProfileModal
+
+      {/* Profile Modal */}
+      <SimpleProfileModal
         open={profileModalOpen}
         onClose={handleCloseProfileModal}
-        user={selectedUser}
-      /> */}
+        userName={selectedUserName}
+      />
     </>
   );
 };

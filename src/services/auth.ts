@@ -3,9 +3,9 @@ const API_BASE_URL = '/api'; // Use Next.js API routes as proxies
 
 // API Response Types
 export interface ApiResponse<T = any> {
-  statusCode: string;
+  success: boolean;
   message: string;
-  timestamp: string;
+  code: number;
   data?: T;
 }
 
@@ -75,8 +75,33 @@ export interface Tokens {
 }
 
 export interface LoginResponse {
-  user: User;
-  tokens: Tokens;
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: {
+    id: number;
+    userEmail: string;
+    userRole: string;
+    college: string;
+    onboardingCompleted: boolean;
+    lastLoginAt: string;
+    firstName: string;
+    middleName: string | null;
+    lastName: string;
+    phoneCountryCode: string | null;
+    phoneDigits: string | null;
+    levelOfEducation: string | null;
+    course: string | null;
+    fieldOfStudy: string | null;
+    specialization: string | null;
+    startYear: number | null;
+    endYear: number | null;
+    userPhotoUrl: string | null;
+  };
+  message: string;
+  success: boolean;
+  code: number;
+  data: null;
 }
 
 export interface OnboardingData {
@@ -118,7 +143,7 @@ export interface OnboardingData {
 // API Functions
 export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpResponse>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login-otp`, {
+    const response = await fetch(`${API_BASE_URL}/proxy/auth/login-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -128,7 +153,7 @@ export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpR
 
     const data: ApiResponse<LoginOtpResponse> = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Failed to send OTP');
@@ -139,9 +164,9 @@ export async function sendLoginOtp(email: string): Promise<ApiResponse<LoginOtpR
   }
 }
 
-export async function verifyLoginOtp(email: string, otp: number): Promise<ApiResponse<LoginResponse>> {
+export async function verifyLoginOtp(email: string, otp: number): Promise<LoginResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login/student`, {
+    const response = await fetch(`${API_BASE_URL}/proxy/auth/login/student`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -149,9 +174,9 @@ export async function verifyLoginOtp(email: string, otp: number): Promise<ApiRes
       body: JSON.stringify({ email, otp }),
     });
 
-    const data: ApiResponse<LoginResponse> = await response.json();
+    const data: LoginResponse = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Invalid OTP');
@@ -164,18 +189,40 @@ export async function verifyLoginOtp(email: string, otp: number): Promise<ApiRes
 
 export async function submitOnboarding(onboardingData: OnboardingData, token: string): Promise<ApiResponse> {
   try {
+    // Convert the old onboarding data structure to new API structure
+    const newOnboardingData: any = {
+      professionalExperience: onboardingData.professional ? {
+        company: onboardingData.professional.company,
+        position: onboardingData.professional.position,
+        department: onboardingData.professional.department || '',
+        industry: onboardingData.professional.industry || '',
+        startDate: onboardingData.professional.startDate.toISOString().split('T')[0]
+      } : undefined,
+      userLocation: onboardingData.location ? {
+        city: onboardingData.location.city,
+        state: onboardingData.location.state,
+        country: onboardingData.location.country
+      } : undefined
+    };
+
+    // Only include phone fields if mobile number is provided
+    if (onboardingData.mobileNumber?.countryCode && onboardingData.mobileNumber?.digit) {
+      newOnboardingData.phoneCountryCode = onboardingData.mobileNumber.countryCode;
+      newOnboardingData.phoneDigits = onboardingData.mobileNumber.digit.toString();
+    }
+
     const response = await fetch(`${API_BASE_URL}/user/onboarding`, {
-      method: 'PUT',
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
       },
-      body: JSON.stringify(onboardingData),
+      body: JSON.stringify(newOnboardingData),
     });
 
     const data: ApiResponse = await response.json();
     
-    if (data.statusCode === '10000') {
+    if (data.success) {
       return data;
     } else {
       throw new Error(data.message || 'Onboarding failed');
@@ -186,23 +233,36 @@ export async function submitOnboarding(onboardingData: OnboardingData, token: st
   }
 }
 
-// Token management
+// Token management - now handled via HTTP-only cookies
+// These functions are kept for backward compatibility but should not be used
 export function storeAuthToken(token: string): void {
-  // Store token in localStorage for client-side access
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('authToken', token);
-  }
+  console.warn('storeAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
 }
 
 export function getAuthToken(): string | null {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('authToken');
-  }
+  console.warn('getAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
   return null;
 }
 
 export function clearAuthToken(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('authToken');
+  console.warn('clearAuthToken is deprecated. Tokens are now managed via HTTP-only cookies.');
+}
+
+// Logout function using proxy route
+export async function logout(): Promise<{ success: boolean; message: string }> {
+  try {
+    const response = await fetch('/api/proxy/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Logout error:', error);
+    throw error;
   }
 } 

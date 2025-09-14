@@ -6,14 +6,16 @@ export interface User {
 }
 
 export interface Blog {
-  feedId: string;
-  userId: string;
+  feedId: number;
+  userId: number;
   userName: string;
+  userPhotoUrl: string | null;
   dateTimePosted: string;
   content: string;
-  media: string[];
+  media: string | null;
   heartCount: number;
   commentCount: number;
+  isLiked: boolean;
   // Legacy fields for backward compatibility
   id?: string;
   title?: string;
@@ -24,7 +26,6 @@ export interface Blog {
   likes?: number;
   comments?: number;
   shares?: number;
-  isLiked?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -42,31 +43,27 @@ export interface Comment {
 
 // New API comment structure
 export interface ApiComment {
-  userId: string;
-  userData: {
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
-  commentId: string;
+  userId: number;
+  userName: string;
+  userPhotoUrl: string | null;
+  commentId: number;
+  blogId: number;
   dateTimePosted: string;
   heartCount: number;
   commentBody: string;
+  replyCount: number;
 }
 
 // New API reply structure
 export interface ApiReply {
-  userId: string;
-  userData: {
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
-  commentId: string;
-  heartCount: number;
+  userId: number;
+  userName: string;
+  userPhotoUrl: string | null;
+  replyId: number;
+  commentId: number;
   dateTimePosted: string;
+  heartCount: number;
   replyBody: string;
-  replyId: string;
 }
 
 export interface ReplyApiResponse {
@@ -76,16 +73,6 @@ export interface ReplyApiResponse {
   data: {
     replies: ApiReply[];
   };
-  pagination: {
-    total: number;
-    pages: number;
-    prev: number | null;
-    next: number | null;
-    paginationInfo: {
-      limit: number;
-      offset: number;
-    };
-  };
 }
 
 export interface CommentApiResponse {
@@ -94,16 +81,6 @@ export interface CommentApiResponse {
   timestamp: string;
   data: {
     comments: ApiComment[];
-  };
-  pagination: {
-    total: number;
-    pages: number;
-    prev: number | null;
-    next: number | null;
-    paginationInfo: {
-      limit: number;
-      offset: number;
-    };
   };
 }
 
@@ -143,16 +120,6 @@ export interface FeedApiResponse {
   data: {
     feeds: Blog[];
   };
-  pagination: {
-    total: number;
-    pages: number;
-    prev: number | null;
-    next: number | null;
-    paginationInfo: {
-      limit: number;
-      offset: number;
-    };
-  };
 }
 
 export interface FeedApiError {
@@ -163,24 +130,14 @@ export interface FeedApiError {
 
 // New interfaces for posting comments
 export interface PostCommentRequest {
-  feedId: string;
-  body: string;
+  content: string;
 }
 
 export interface PostCommentResponse {
   statusCode: string;
   message: string;
   timestamp: string;
-  data: {
-    comment: {
-      feed: string;
-      author: string;
-      body: string;
-      _id: string;
-      createdAt: string;
-      updatedAt: string;
-    };
-  };
+  data: null;
 }
 
 export interface PostCommentError {
@@ -191,25 +148,14 @@ export interface PostCommentError {
 
 // New interfaces for posting replies
 export interface PostReplyRequest {
-  commentId: string;
-  body: string;
+  content: string;
 }
 
 export interface PostReplyResponse {
   statusCode: string;
   message: string;
   timestamp: string;
-  data: {
-    reply: {
-      feed: string;
-      comment: string;
-      author: string;
-      body: string;
-      _id: string;
-      createdAt: string;
-      updatedAt: string;
-    };
-  };
+  data: null;
 }
 
 export interface PostReplyError {
@@ -219,17 +165,14 @@ export interface PostReplyError {
 }
 
 // New interfaces for liking/unliking feeds
-export interface FeedLikeRequest {
-  feedId: string;
-}
-
 export interface FeedLikeResponse {
   statusCode: string;
   message: string;
   timestamp: string;
   data: {
-    liked: boolean;
-    heartCount: number;
+    blogId: number;
+    isLiked: boolean;
+    totalLikes: number;
   };
 }
 
@@ -242,7 +185,6 @@ export interface FeedLikeError {
 // New interfaces for creating feeds
 export interface CreateFeedRequest {
   content: string;
-  media: string[];
   visibility: 'college' | 'public' | 'private';
 }
 
@@ -250,28 +192,45 @@ export interface CreateFeedResponse {
   statusCode: string;
   message: string;
   timestamp: string;
-  data: {
-    feed: {
-      _id: string;
-      college: string;
-      author: {
-        _id: string;
-        profile: {
-          firstName: string;
-          lastName: string;
-        };
-      };
-      content: string;
-      media: string[];
-      visibility: string;
-      createdAt: string;
-      updatedAt: string;
-    };
-  };
 }
 
 export interface CreateFeedError {
   statusCode: string;
   message: string;
   timestamp: string;
+}
+
+// New interfaces for delete blog
+export interface DeleteBlogResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+}
+
+// New interfaces for like/unlike comment
+export interface CommentLikeResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: {
+    blogId: number;
+    isLiked: boolean;
+    totalLikes: number;
+  };
+}
+
+// New interfaces for delete comment
+export interface DeleteCommentResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: null;
+}
+
+// New interfaces for delete reply
+export interface DeleteReplyResponse {
+  statusCode: string;
+  message: string;
+  timestamp: string;
+  data: null;
 }

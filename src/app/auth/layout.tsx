@@ -16,7 +16,12 @@ export default async function AuthLayout({
     redirect('/login')
   }
 
-  // If user is authenticated, render the features with header and toolbar
+  // If user is authenticated but onboarding is not completed, redirect to login
+  if (user && !user.onboardingCompleted) {
+    redirect('/login')
+  }
+
+  // If user is authenticated and onboarding is completed, render the features with header and toolbar
   return (
     <LoadingProvider>
       <ToastProvider>

@@ -215,7 +215,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
               },
             },
             '& .MuiInputLabel-root': {
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               fontSize: { xs: '0.9rem', sm: '1rem' },
               fontWeight: 500,
               '&.Mui-focused': {
@@ -223,9 +223,9 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
               },
             },
             '& .MuiInputBase-input': {
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               '&::placeholder': {
-                color: 'var(--disabled)',
+                color: '#666666',
                 opacity: 1,
               },
             },
@@ -253,11 +253,11 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
             <LocationOnIcon sx={{ fontSize: 20, color: '#fff' }} />
           </Avatar>
           <Box sx={{ flex: 1 }}>
-            <Box sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
+            <Box sx={{ fontWeight: 600, fontSize: '0.9rem', color: '#1a1a1a' }}>
               {option.displayName}
             </Box>
             {option.type && (
-              <Box sx={{ fontSize: '0.8rem', color: '#666', mt: 0.5 }}>
+              <Box sx={{ fontSize: '0.8rem', color: '#666666', mt: 0.5 }}>
                 {option.type.charAt(0).toUpperCase() + option.type.slice(1)}
                 {option.country && ` • ${option.country}`}
               </Box>

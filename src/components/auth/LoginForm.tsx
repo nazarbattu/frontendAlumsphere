@@ -43,7 +43,6 @@ import {
   sendLoginOtp,
   verifyLoginOtp,
   submitOnboarding,
-  storeAuthToken,
   type OnboardingData as BackendOnboardingData,
 } from '@/services/auth';
 
@@ -52,8 +51,8 @@ interface OnboardingData {
   firstName: string;
   middleName: string;
   lastName: string;
-  countryCode: string;
-  mobileNumber: string;
+  countryCode?: string;  // Made optional
+  mobileNumber?: string; // Made optional
   courseDegree: string;
   stream: string;
   endYear: string;
@@ -110,8 +109,8 @@ export default function LoginForm() {
     firstName: '',
     middleName: '',
     lastName: '',
-    countryCode: '+91',
-    mobileNumber: '',
+    countryCode: '+91', // Default value but optional
+    mobileNumber: '',   // Optional field
     courseDegree: '',
     stream: '',
     endYear: '',
@@ -149,12 +148,17 @@ export default function LoginForm() {
   // Handle phone number change with validation
   const handlePhoneNumberChange = (phone: string) => {
     setOnboardingData({ ...onboardingData, mobileNumber: phone });
-    validatePhoneNumber(phone);
+    // Only validate if phone number is provided
+    if (phone && phone.length > 0) {
+      validatePhoneNumber(phone);
+    } else {
+      setPhoneError(''); // Clear error if field is empty
+    }
   };
 
   // Send mobile OTP
   const handleSendMobileOTP = async () => {
-    if (!validatePhoneNumber(onboardingData.mobileNumber)) {
+    if (!onboardingData.mobileNumber || !validatePhoneNumber(onboardingData.mobileNumber)) {
       return;
     }
 
@@ -240,7 +244,7 @@ export default function LoginForm() {
       // Send OTP to email
       const response = await sendLoginOtp(email);
       
-      if (response.statusCode === '10000') {
+      if (response.success) {
         setSuccess('OTP sent successfully! Check your email for the verification code.');
         setActiveStep(1);
         // Clear success message after 3 seconds
@@ -264,14 +268,14 @@ export default function LoginForm() {
       // Verify OTP
       const response = await verifyLoginOtp(email, parseInt(otp));
       
-      if (response.statusCode === '10000' && response.data) {
-        const { user, tokens } = response.data;
+      if (response.success && response.user) {
+        const { user, accessToken } = response;
         
-        // Store tokens temporarily in component state for later use
-        setAuthTokens(tokens);
+        // Store token temporarily in component state for later use
+        setAuthTokens({ accessToken, refreshToken: '' });
         
         // Check onboarding status AFTER OTP verification
-        if (user.onboarding === false) {
+        if (user.onboardingCompleted === false) {
           // User needs onboarding (onboarding not completed) - update stepper and proceed to onboarding
           setUserData(user);
           setNeedsOnboarding(true); // This will update the stepper to show 3 steps
@@ -284,13 +288,13 @@ export default function LoginForm() {
               firstName: user.firstName || '',
               middleName: user.middleName || '',
               lastName: user.lastName || '',
-              countryCode: '+91', // Default country code
-              mobileNumber: '', // No mobile number in API response
+              countryCode: user.phoneCountryCode || '+91',
+              mobileNumber: user.phoneDigits || '',
               
-              // Academic Information - from collegeEducation object
-              courseDegree: user.collegeEducation?.course || '',
-              stream: user.collegeEducation?.fieldOfStudy || '',
-              endYear: user.collegeEducation?.endYear?.toString() || '',
+              // Academic Information - from user object
+              courseDegree: user.course || '',
+              stream: user.fieldOfStudy || '',
+              endYear: user.endYear?.toString() || '',
             };
             
             return updatedData;
@@ -298,24 +302,26 @@ export default function LoginForm() {
           
           setActiveStep(2);
         } else {
-          // User already completed onboarding (onboarding is true) - store token and redirect to blogs
-          storeAuthToken(tokens.accessToken);
-          
-          // Also store token in HTTP-only cookie
+          // User already completed onboarding (onboarding is true) - store token in HTTP-only cookie and redirect to blogs
           try {
             await fetch('/api/auth/store-token', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ token: tokens.accessToken }),
+              body: JSON.stringify({ token: accessToken }),
             });
+            
+            setSuccess('Login successful! Welcome back! Redirecting to blogs...');
+            // Show loading screen and redirect to blogs page
+            showLoading('Redirecting...');
+            
+            // Add a small delay to ensure token is stored before redirect
+            setTimeout(() => {
+              window.location.href = '/blogs';
+            }, 100);
           } catch (error) {
             console.error('Failed to store token in cookie:', error);
+            setError('Failed to store authentication token. Please try again.');
           }
-          
-          setSuccess('Login successful! Welcome back! Redirecting to blogs...');
-          // Show loading screen and redirect to blogs page
-          showLoading('Redirecting...');
-          window.location.href = '/blogs';
         }
       } else {
         setError(response.message || 'Invalid OTP. Please try again.');
@@ -332,8 +338,8 @@ export default function LoginForm() {
     setLoading(true);
     setError('');
 
-    // Mobile verification check (optional)
-    if (onboardingData.mobileNumber && !mobileVerified) {
+    // Mobile verification check (optional - only if mobile number is provided)
+    if (onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10 && !mobileVerified) {
       setError('Please verify your mobile number before submitting');
       setLoading(false);
       return;
@@ -350,8 +356,9 @@ export default function LoginForm() {
       onboardingData.companyName && onboardingData.position && onboardingData.startDate;
     const hasMobileNumber = onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10;
     
-    if (!hasProfessionalInfo && !hasMobileNumber) {
-      setError('Please provide either professional information or mobile number');
+    // Phone number is now optional, so only check professional info if user is working
+    if (onboardingData.isCurrentlyWorking === 'Yes' && !hasProfessionalInfo) {
+      setError('Please provide professional information if you are currently working');
       setLoading(false);
       return;
     }
@@ -409,9 +416,9 @@ export default function LoginForm() {
         }),
         
         // Mobile Number (Optional) - Structured correctly for backend
-        ...(onboardingData.mobileNumber && {
+        ...(onboardingData.mobileNumber && onboardingData.mobileNumber.length > 0 && {
           mobileNumber: {
-            countryCode: onboardingData.countryCode,
+            countryCode: onboardingData.countryCode || '+91',
             digit: parseInt(onboardingData.mobileNumber),
           }
         }),
@@ -429,12 +436,9 @@ export default function LoginForm() {
       // Submit onboarding data to backend with auth token
       const backendResponse = await submitOnboarding(backendData, authTokens?.accessToken || '');
       
-      if (backendResponse.statusCode === '10000') {
-        // Store auth token only when onboarding is successful
+      if (backendResponse.success) {
+        // Store auth token in HTTP-only cookie when onboarding is successful
         if (authTokens) {
-          storeAuthToken(authTokens.accessToken);
-          
-          // Also store token in HTTP-only cookie
           try {
             await fetch('/api/auth/store-token', {
               method: 'POST',
@@ -445,8 +449,6 @@ export default function LoginForm() {
             console.error('Failed to store token in cookie:', error);
           }
         }
-      
-
       
         setSuccess('Account created successfully! Welcome to AlumSphere! Redirecting to blogs...');
         
@@ -715,10 +717,10 @@ export default function LoginForm() {
 
                 <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
                   <FormControl sx={{ width: '30%' }}>
-                    <InputLabel>Country Code</InputLabel>
+                    <InputLabel>Country Code (Optional)</InputLabel>
                     <Select
-                      value={onboardingData.countryCode}
-                      label="Country Code"
+                      value={onboardingData.countryCode || '+91'}
+                      label="Country Code (Optional)"
                       onChange={(e) => setOnboardingData({ ...onboardingData, countryCode: e.target.value })}
                       MenuProps={{
                         PaperProps: {
@@ -747,18 +749,18 @@ export default function LoginForm() {
                   <Box sx={{ flex: 1 }}>
                     <TextField
                       fullWidth
-                      label="Mobile Number"
-                      value={onboardingData.mobileNumber}
+                      label="Mobile Number (Optional)"
+                      value={onboardingData.mobileNumber || ''}
                       onChange={(e) => handlePhoneNumberChange(e.target.value)}
                       error={!!phoneError}
-                      helperText={phoneError}
+                      helperText={phoneError || "Leave empty if you don't want to provide phone number"}
                       inputProps={{ maxLength: 10 }}
                       sx={{}}
                       InputProps={{
                         startAdornment: <Phone sx={{ mr: 1, color: 'var(--primary)' }} />,
                       }}
                     />
-                    {!phoneError && onboardingData.mobileNumber.length === 10 && !mobileVerified && (
+                    {!phoneError && onboardingData.mobileNumber && onboardingData.mobileNumber.length === 10 && !mobileVerified && (
                       <Button
                         variant="outlined"
                         size="small"
@@ -1209,7 +1211,7 @@ export default function LoginForm() {
                 <Typography variant="body1" sx={{ mb: 2 }}>
                   We've sent a 6-digit OTP to your mobile number:
                   <br />
-                  <strong>{onboardingData.countryCode} {onboardingData.mobileNumber}</strong>
+                  <strong>{onboardingData.countryCode || '+91'} {onboardingData.mobileNumber}</strong>
                 </Typography>
                 
                 <TextField

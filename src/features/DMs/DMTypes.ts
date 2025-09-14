@@ -19,13 +19,9 @@ export interface DMSidebarProps {
 export interface DMPanelProps {
   name: string;
   avatarUrl?: string;
-  isOnline?: boolean;
-  lastSeen?: string;
 }
 
 export interface DMHeaderProps {
   name: string;
   avatarUrl?: string;
-  isOnline?: boolean;
-  lastSeen?: string;
 }

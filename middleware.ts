@@ -4,6 +4,12 @@ import type { NextRequest } from 'next/server'
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
+  // Create response
+  const response = NextResponse.next()
+  
+  // Add the pathname to headers so we can access it in server components
+  response.headers.set('x-pathname', pathname)
+  
   // Allow public routes
   const publicRoutes = [
     '/login', 
@@ -15,14 +21,14 @@ export function middleware(request: NextRequest) {
   ]
   
   if (publicRoutes.some(route => pathname.startsWith(route))) {
-    return NextResponse.next()
+    return response
   }
   
   // Handle admin routes
   if (pathname.startsWith('/alumadmin/auth')) {
     // Admin routes require admin authentication
     // Note: Client-side check is handled in AdminAuthLayout
-    return NextResponse.next()
+    return response
   }
   
   // Handle student auth routes
@@ -42,7 +48,7 @@ export function middleware(request: NextRequest) {
     }
   }
   
-  return NextResponse.next()
+  return response
 }
 
 export const config = {

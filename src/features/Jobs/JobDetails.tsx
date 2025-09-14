@@ -25,11 +25,13 @@ import { getCompanyLogo, handleLogoError } from '../../lib/utils';
 import { formatLocationDisplay } from '../../lib/utils';
 import ReportModal from '../../components/shared/ReportModal';
 import ProfileModal from '../../components/shared/ProfileModal';
-import { getJobPostById } from '../../services/jobs';
+import { JobDetail } from '../../services/jobs';
 import LoadingOverlay from '../../components/UI/LoadingOverlay';
 
 interface JobDetailsProps {
   selectedJob: any;
+  selectedJobDetails?: JobDetail | null;
+  loadingJobDetails?: boolean;
   onClose?: () => void;
   currentUser?: string;
   onDeleteJob?: (jobId: string) => void;
@@ -37,13 +39,36 @@ interface JobDetailsProps {
   onEditJob?: (jobData: any) => void;
 }
 
-const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose, currentUser, onDeleteJob, onCloseJob, onEditJob }) => {
+const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, selectedJobDetails, loadingJobDetails, onClose, currentUser, onDeleteJob, onCloseJob, onEditJob }) => {
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileUserId, setProfileUserId] = useState<string>('');
-  const [jobDetails, setJobDetails] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  // Use the passed selectedJobDetails prop instead of internal state
+  const jobDetails = selectedJobDetails ? {
+    id: selectedJobDetails.jobId.toString(),
+    title: selectedJobDetails.position,
+    company: selectedJobDetails.company,
+    companyLogo: selectedJobDetails.companyLogo,
+    location: `${selectedJobDetails.city}, ${selectedJobDetails.state}, ${selectedJobDetails.country}`,
+    locationData: {
+      city: selectedJobDetails.city,
+      state: selectedJobDetails.state,
+      country: selectedJobDetails.country
+    },
+    experienceMin: selectedJobDetails.experienceMin,
+    experienceMax: selectedJobDetails.experienceMax,
+    type: selectedJobDetails.mode,
+    jobLink: selectedJobDetails.jobLink,
+    description: selectedJobDetails.description,
+    files: selectedJobDetails.files ? selectedJobDetails.files.split(',').map((f: string) => f.trim()) : [],
+    status: selectedJobDetails.status || 'active',
+    postedAt: new Date().toISOString(), // Use current date as fallback
+    postedBy: selectedJobDetails.postedByName || selectedJob?.postedBy || 'Unknown',
+    postedById: selectedJobDetails.postedById?.toString() || selectedJob?.postedById || '0',
+    createdBy: selectedJobDetails.postedById?.toString() || selectedJob?.createdBy || '0'
+  } : null;
+  const loading = loadingJobDetails || false;
   const [error, setError] = useState<string | null>(null);
 
   // Memoize handlers to prevent unnecessary re-renders
@@ -96,122 +121,13 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
     return diffDays;
   }, []);
 
-  // Fetch job details when selectedJob changes
-  useEffect(() => {
-    if (selectedJob?.id) {
-      setLoading(true);
-      setError(null);
-      
-      // If the selectedJob has updated data (from edit), use it directly
-      if (selectedJob.title && selectedJob.company && selectedJob.description) {
-        // This is updated data from edit form
-        setJobDetails({
-          id: selectedJob.id,
-          title: selectedJob.title,
-          company: selectedJob.company,
-          companyLogo: selectedJob.companyLogo,
-          location: 'N/A', // Not available in API response
-          locationData: { city: 'N/A', state: 'N/A', country: 'N/A' },
-          type: selectedJob.type,
-          tags: [`${selectedJob.experienceMin}-${selectedJob.experienceMax} years`],
-          experience: selectedJob.experienceMin,
-          experienceMin: selectedJob.experienceMin,
-          experienceMax: selectedJob.experienceMax,
-          jobLink: selectedJob.jobLink,
-          description: selectedJob.description,
-          postedAt: selectedJob.postedAt || new Date().toISOString(),
-          postedBy: selectedJob.postedBy || 'Test',
-          postedById: selectedJob.postedById || selectedJob.createdBy,
-          createdBy: selectedJob.createdBy,
-          status: selectedJob.status || 'active',
-          files: []
-        });
-        setLoading(false);
-      } else {
-        // Fetch from API
-        getJobPostById(selectedJob.id)
-          .then(response => {
-            const jobPost = response.data.jobPost;
-            setJobDetails({
-              id: jobPost._id,
-              title: jobPost.position,
-              company: jobPost.company.company,
-              companyLogo: jobPost.company.logo,
-              location: 'N/A', // Not available in API response
-              locationData: {
-                city: 'N/A',
-                state: 'N/A',
-                country: 'N/A'
-              },
-              type: jobPost.mode.charAt(0).toUpperCase() + jobPost.mode.slice(1),
-              tags: [`${jobPost.experience.min}-${jobPost.experience.max} years`],
-              experience: jobPost.experience.min,
-              experienceMin: jobPost.experience.min,
-              experienceMax: jobPost.experience.max,
-              postedAt: jobPost.createdAt,
-              postedBy: 'Test', // Default posted by name
-              postedById: jobPost.createdBy, // Store createdBy for future usage
-              createdBy: jobPost.createdBy, // Add createdBy field
-              description: jobPost.description,
-              jobLink: jobPost.jobLink,
-              files: [], // Not available in API response
-              status: jobPost.status
-            });
-          })
-          .catch(err => {
-            setError(err instanceof Error ? err.message : 'Failed to load job details');
-            console.error('Error loading job details:', err);
-          })
-          .finally(() => {
-            setLoading(false);
-          });
-      }
-    } else {
-      setJobDetails(null);
-    }
-  }, [selectedJob?.id, selectedJob?.title, selectedJob?.company, selectedJob?.description]);
+  // Job details are now passed as props, no need to fetch internally
 
   // Memoize the days ago calculation
   const daysAgo = useMemo(() => 
     jobDetails ? getDaysAgo(jobDetails.postedAt) : 0, 
     [jobDetails, getDaysAgo]
   );
-
-  if (!selectedJob) {
-    return (
-      <Box sx={{ 
-        flex: 1, 
-        minWidth: 0, 
-        p: { xs: 2, sm: 3 }, 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        backgroundColor: 'var(--background)',
-        height: '100%'
-      }}>
-        <Box sx={{ 
-          textAlign: 'center', 
-          mb: 3, 
-          width: '100%', 
-          maxWidth: 400,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flex: 1
-        }}>
-          <Typography variant="h6" sx={{ 
-            color: 'var(--text-primary)',
-            opacity: 0.7,
-            fontSize: { xs: '1rem', sm: '1.25rem' }
-          }}>
-            Select a job to view details
-          </Typography>
-        </Box>
-      </Box>
-    );
-  }
 
   if (loading) {
     return (
@@ -258,55 +174,13 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
         }}>
           {error}
         </Typography>
-        <Button 
-          variant="contained" 
-          onClick={() => {
-            setError(null);
-            setLoading(true);
-            getJobPostById(selectedJob.id)
-              .then(response => {
-                const jobPost = response.data.jobPost;
-                setJobDetails({
-                  id: jobPost._id,
-                  title: jobPost.position,
-                  company: jobPost.company.company,
-                  companyLogo: jobPost.company.logo,
-                  location: 'N/A',
-                  locationData: {
-                    city: 'N/A',
-                    state: 'N/A',
-                    country: 'N/A'
-                  },
-                  type: jobPost.mode.charAt(0).toUpperCase() + jobPost.mode.slice(1),
-                  tags: [`${jobPost.experience.min}-${jobPost.experience.max} years`],
-                  experience: jobPost.experience.min,
-                  experienceMin: jobPost.experience.min,
-                  experienceMax: jobPost.experience.max,
-                  postedAt: jobPost.createdAt,
-                  postedBy: 'Test',
-                  postedById: jobPost.createdBy,
-                  createdBy: jobPost.createdBy,
-                  description: jobPost.description,
-                  jobLink: jobPost.jobLink,
-                  files: [],
-                  status: jobPost.status
-                });
-              })
-              .catch(err => {
-                setError(err instanceof Error ? err.message : 'Failed to load job details');
-              })
-              .finally(() => {
-                setLoading(false);
-              });
-          }}
-          sx={{ 
-            background: 'var(--primary)',
-            textTransform: 'none',
-            fontWeight: 600
-          }}
-        >
-          Try Again
-        </Button>
+        <Typography variant="body2" sx={{ 
+          color: '#666666',
+          fontSize: { xs: '0.8rem', sm: '0.9rem' },
+          textAlign: 'center'
+        }}>
+          Job details will be loaded automatically
+        </Typography>
       </Box>
     );
   }
@@ -358,9 +232,8 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
             No Job Selected
           </Typography>
           <Typography variant="body1" sx={{ 
-            color: 'var(--text-primary)', 
-            fontSize: { xs: '0.9rem', sm: '1rem' },
-            opacity: 0.7
+            color: '#666666', 
+            fontSize: { xs: '0.9rem', sm: '1rem' }
           }}>
             Select a job from the list to view detailed information.
           </Typography>
@@ -409,7 +282,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
                 {jobDetails.company}
               </Typography>
               <Typography variant="body2" sx={{ 
-                color: 'var(--text-primary)', 
+                color: '#666666',
                 mb: 0.5,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}>
@@ -421,7 +294,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
                 </span>
               </Typography>
               <Typography variant="body2" sx={{ 
-                color: 'var(--text-primary)',
+                color: '#333333',
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}>
                 Posted {daysAgo} days ago
@@ -455,7 +328,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
               size="small" 
               onClick={onClose}
               sx={{ 
-                color: 'var(--text-primary)',
+                color: '#333333',
                 '&:hover': {
                   backgroundColor: 'rgba(26, 26, 26, 0.1)'
                 }
@@ -573,7 +446,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
           <Typography variant="h4" sx={{ 
             fontWeight: 700, 
             mb: 1.5,
-            color: 'var(--text-primary)',
+            color: '#1a1a1a',
             fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}>
                             {jobDetails.title}
@@ -588,16 +461,15 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
           }}>
             <Box>
               <Typography variant="body2" sx={{ 
-                color: 'var(--text-primary)', 
+                color: '#666666', 
                 mb: 0.5,
-                opacity: 0.7,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}>
                 Location
               </Typography>
               <Typography variant="body1" sx={{ 
                 fontWeight: 600,
-                color: 'var(--text-primary)',
+                color: '#333333',
                 fontSize: { xs: '0.9rem', sm: '1rem' }
               }}>
                 {formatLocationDisplay(jobDetails.locationData, jobDetails.location)}
@@ -605,16 +477,15 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
             </Box>
             <Box>
               <Typography variant="body2" sx={{ 
-                color: 'var(--text-primary)', 
+                color: '#666666', 
                 mb: 0.5,
-                opacity: 0.7,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}>
                 Years Of Experience
               </Typography>
               <Typography variant="body1" sx={{ 
                 fontWeight: 600,
-                color: 'var(--text-primary)',
+                color: '#333333',
                 fontSize: { xs: '0.9rem', sm: '1rem' }
               }}>
                 {jobDetails.experienceMin}-{jobDetails.experienceMax} years
@@ -622,7 +493,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
             </Box>
             <Box>
               <Typography variant="body2" sx={{ 
-                color: 'var(--text-primary)', 
+                color: '#333333', 
                 mb: 0.5,
                 opacity: 0.7,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
@@ -631,7 +502,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
               </Typography>
               <Typography variant="body1" sx={{ 
                 fontWeight: 600,
-                color: 'var(--text-primary)',
+                color: '#333333',
                 fontSize: { xs: '0.9rem', sm: '1rem' }
               }}>
                 {jobDetails.type}
@@ -743,14 +614,14 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
             <Typography variant="h6" sx={{ 
               fontWeight: 700, 
               mb: 1,
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               fontSize: { xs: '1.1rem', sm: '1.25rem' }
             }}>
               Description
             </Typography>
             <Typography variant="body1" sx={{ 
               lineHeight: 1.6, 
-              color: 'var(--text-primary)',
+              color: '#1a1a1a',
               fontSize: { xs: '0.9rem', sm: '1rem' }
             }}>
               {jobDetails.description}
@@ -763,7 +634,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
               <Typography variant="h6" sx={{ 
                 fontWeight: 700, 
                 mb: 1,
-                color: 'var(--text-primary)',
+                color: '#333333',
                 fontSize: { xs: '1.1rem', sm: '1.25rem' }
               }}>
                 Attached Files
@@ -811,7 +682,7 @@ const JobDetails: React.FC<JobDetailsProps> = React.memo(({ selectedJob, onClose
                       mt: 1, 
                       textAlign: 'center', 
                       wordBreak: 'break-all',
-                      color: 'var(--text-primary)',
+                      color: '#333333',
                       fontSize: '0.75rem'
                     }}>
                       {file.name}
