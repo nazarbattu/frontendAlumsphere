@@ -20,6 +20,8 @@ import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
 import LinkIcon from '@mui/icons-material/Link';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import DeleteIcon from '@mui/icons-material/Delete';
+import Picker from '@emoji-mart/react';
+import data from '@emoji-mart/data';
 import { useChat } from '@/contexts/ChatContext';
 
 const ChatInput: React.FC = () => {
@@ -152,10 +154,10 @@ const ChatInput: React.FC = () => {
             <Paper sx={{ 
               mb: 2, 
               p: 2, 
-              bgcolor: 'rgba(76, 6, 76, 0.05)', 
-              border: '1px solid rgba(76, 6, 76, 0.2)',
+              bgcolor: 'rgba(76, 6, 76, 0.2)', 
+              border: '1px solid rgba(76, 6, 76, 0.4)',
               borderRadius: 3,
-              boxShadow: '0 2px 8px rgba(76, 6, 76, 0.1)',
+              boxShadow: '0 2px 8px rgba(76, 6, 76, 0.2)',
               position: 'relative',
               overflow: 'hidden',
               '&::before': {
@@ -177,9 +179,9 @@ const ChatInput: React.FC = () => {
                   size="small" 
                   onClick={handleCancelReply}
                   sx={{
-                    color: '#666',
+                    color: '#888',
                     '&:hover': {
-                      bgcolor: 'rgba(76, 6, 76, 0.1)',
+                      bgcolor: 'rgba(76, 6, 76, 0.2)',
                       color: '#4c064c'
                     }
                   }}
@@ -187,11 +189,12 @@ const ChatInput: React.FC = () => {
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ 
+              <Typography variant="body2" sx={{ 
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                fontStyle: 'italic'
+                fontStyle: 'italic',
+                color: '#b0b0b0'
               }}>
                 {replyTo.html.replace(/<[^>]*>/g, '')}
               </Typography>
@@ -207,10 +210,10 @@ const ChatInput: React.FC = () => {
             <Paper sx={{ 
               mb: 2, 
               p: 2, 
-              bgcolor: 'rgba(255, 193, 7, 0.1)', 
-              border: '1px solid rgba(255, 193, 7, 0.3)',
+              bgcolor: 'rgba(255, 193, 7, 0.2)', 
+              border: '1px solid rgba(255, 193, 7, 0.4)',
               borderRadius: 3,
-              boxShadow: '0 2px 8px rgba(255, 193, 7, 0.2)',
+              boxShadow: '0 2px 8px rgba(255, 193, 7, 0.3)',
               position: 'relative',
               overflow: 'hidden',
               '&::before': {
@@ -257,8 +260,8 @@ const ChatInput: React.FC = () => {
                       borderRadius: 2,
                       textTransform: 'none',
                       fontWeight: 600,
-                      borderColor: '#666',
-                      color: '#666',
+                      borderColor: '#888',
+                      color: '#888',
                       '&:hover': {
                         borderColor: '#4c064c',
                         color: '#4c064c'
@@ -281,8 +284,8 @@ const ChatInput: React.FC = () => {
           <Box sx={{ mb: 2 }}>
             <Paper sx={{ 
               p: 2, 
-              bgcolor: 'rgba(76, 6, 76, 0.05)', 
-              border: '1px solid rgba(76, 6, 76, 0.2)',
+              bgcolor: 'rgba(76, 6, 76, 0.2)', 
+              border: '1px solid rgba(76, 6, 76, 0.4)',
               borderRadius: 3
             }}>
               <Typography variant="body2" sx={{ fontWeight: 600, color: '#4c064c', mb: 1 }}>
@@ -295,23 +298,23 @@ const ChatInput: React.FC = () => {
                     alignItems: 'center', 
                     justifyContent: 'space-between',
                     p: 1,
-                    bgcolor: '#fff',
+                    bgcolor: '#1a1a1a',
                     borderRadius: 1,
-                    border: '1px solid #e0e0e0'
+                    border: '1px solid #333'
                   }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <AttachFileIcon sx={{ fontSize: 16, color: '#666' }} />
-                      <Typography variant="body2" sx={{ color: '#333' }}>
+                      <AttachFileIcon sx={{ fontSize: 16, color: '#888' }} />
+                      <Typography variant="body2" sx={{ color: '#e0e0e0' }}>
                         {file.name}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#666' }}>
+                      <Typography variant="caption" sx={{ color: '#888' }}>
                         ({(file.size / 1024).toFixed(1)} KB)
                       </Typography>
                     </Box>
                     <IconButton
                       size="small"
                       onClick={() => removeFile(index)}
-                      sx={{ color: '#666', '&:hover': { color: '#e53e3e' } }}
+                      sx={{ color: '#888', '&:hover': { color: '#e53e3e' } }}
                     >
                       <CloseIcon fontSize="small" />
                     </IconButton>
@@ -327,8 +330,8 @@ const ChatInput: React.FC = () => {
       {showFormattingToolbar && (
         <Fade in={showFormattingToolbar} timeout={200}>
           <Box sx={{
-            bgcolor: '#f5f5f5',
-            borderTop: '1px solid #e0e0e0',
+            bgcolor: '#2a2a2a',
+            borderTop: '1px solid #333',
             p: 1,
             display: 'flex',
             alignItems: 'center',
@@ -356,11 +359,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatBoldIcon fontSize="small" />
@@ -385,11 +387,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatItalicIcon fontSize="small" />
@@ -414,11 +415,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatUnderlinedIcon fontSize="small" />
@@ -443,11 +443,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatStrikethroughIcon fontSize="small" />
@@ -471,11 +470,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatListBulletedIcon fontSize="small" />
@@ -498,11 +496,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatListNumberedIcon fontSize="small" />
@@ -528,11 +525,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatColorFillIcon fontSize="small" />
@@ -557,11 +553,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <FormatSizeIcon fontSize="small" />
@@ -586,11 +581,10 @@ const ChatInput: React.FC = () => {
                   }
                 }}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease'
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' }
                 }}
               >
                 <LinkIcon fontSize="small" />
@@ -603,11 +597,10 @@ const ChatInput: React.FC = () => {
                 size="small" 
                 onClick={() => setMessageText('')}
                 sx={{ 
-                  color: '#666', 
-                  bgcolor: 'rgba(76, 6, 76, 0.05)',
+                  color: '#888', 
+                  bgcolor: 'rgba(76, 6, 76, 0.1)',
                   borderRadius: '4px',
-                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.15)' },
-                  transition: 'all 0.2s ease',
+                  '&:hover': { bgcolor: 'rgba(76, 6, 76, 0.2)' },
                   ml: 'auto'
                 }}
               >
@@ -618,17 +611,17 @@ const ChatInput: React.FC = () => {
         </Fade>
       )}
       
-      {/* Enhanced Chat Input */}
+      {/* STABLE Chat Input Container - No animations that affect position */}
       <Box sx={{
-        borderTop: showFormattingToolbar ? 'none' : '1px solid #e0e0e0',
-        bgcolor: '#fafafa',
+        borderTop: showFormattingToolbar ? 'none' : '1px solid #333',
+        bgcolor: '#2a2a2a',
         borderRadius: showFormattingToolbar ? '0 0 6px 6px' : '6px',
-        transition: 'all 0.3s ease',
-        boxShadow: isFocused ? '0 4px 16px rgba(76, 6, 76, 0.1)' : '0 2px 8px rgba(0, 0, 0, 0.05)',
-        transform: isFocused ? 'translateY(-1px)' : 'translateY(0)',
+        boxShadow: isFocused ? '0 4px 16px rgba(76, 6, 76, 0.2)' : '0 2px 8px rgba(0, 0, 0, 0.1)',
         width: '100%',
         p: 1.5,
-        border: isFocused ? '1px solid #4c064c' : '1px solid #e0e0e0'
+        border: isFocused ? '1px solid #4c064c' : '1px solid #333',
+        position: 'relative',
+        zIndex: 1
       }}>
         <Box sx={{
           display: 'flex',
@@ -645,7 +638,7 @@ const ChatInput: React.FC = () => {
             onKeyPress={handleKeyPress}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            placeholder="Type your message..."
+            placeholder="Message general..."
             variant="outlined"
             size="small"
             fullWidth
@@ -653,13 +646,11 @@ const ChatInput: React.FC = () => {
             sx={{
               '& .MuiOutlinedInput-root': {
                 borderRadius: '4px',
-                bgcolor: '#fff',
-                transition: 'all 0.3s ease',
+                bgcolor: '#1a1a1a',
                 minHeight: '40px',
                 '& fieldset': {
                   borderColor: 'transparent',
-                  borderWidth: '0px',
-                  transition: 'all 0.3s ease'
+                  borderWidth: '0px'
                 },
                 '&:hover fieldset': {
                   borderColor: 'transparent',
@@ -673,20 +664,20 @@ const ChatInput: React.FC = () => {
                   fontSize: '0.9rem',
                   lineHeight: 1.4,
                   padding: '8px 12px',
-                  color: '#333'
+                  color: '#e0e0e0'
                 }
               },
               '& .MuiInputLabel-root': {
-                color: '#666'
+                color: '#888'
               }
             }}
           />
           
-          {/* Action Buttons - Horizontal Layout */}
+          {/* Action Buttons - STABLE positioning */}
           <Box sx={{ 
             display: 'flex', 
             flexDirection: 'row', 
-            gap: 0.5, // Reduced gap
+            gap: 0.5,
             flexShrink: 0,
             alignItems: 'flex-end'
           }}>
@@ -696,14 +687,12 @@ const ChatInput: React.FC = () => {
                 size="small"
                 onClick={toggleFormattingToolbar}
                 sx={{
-                  color: showFormattingToolbar ? '#4c064c' : '#666',
-                  bgcolor: showFormattingToolbar ? 'rgba(76, 6, 76, 0.1)' : 'rgba(0, 0, 0, 0.04)',
+                  color: showFormattingToolbar ? '#4c064c' : '#888',
+                  bgcolor: showFormattingToolbar ? 'rgba(76, 6, 76, 0.2)' : 'rgba(255, 255, 255, 0.1)',
                   '&:hover': { 
                     color: '#4c064c',
-                    bgcolor: 'rgba(76, 6, 76, 0.15)',
-                    transform: 'scale(1.05)'
+                    bgcolor: 'rgba(76, 6, 76, 0.3)'
                   },
-                  transition: 'all 0.2s ease',
                   width: 32,
                   height: 32,
                   borderRadius: '6px'
@@ -720,14 +709,12 @@ const ChatInput: React.FC = () => {
                 disabled={isSending}
                 onClick={handleFileAttach}
                 sx={{
-                  color: '#666',
-                  bgcolor: 'rgba(0, 0, 0, 0.04)',
+                  color: '#888',
+                  bgcolor: 'rgba(255, 255, 255, 0.1)',
                   '&:hover': { 
                     color: '#4c064c',
-                    bgcolor: 'rgba(76, 6, 76, 0.1)',
-                    transform: 'scale(1.05)'
+                    bgcolor: 'rgba(76, 6, 76, 0.2)'
                   },
-                  transition: 'all 0.2s ease',
                   width: 32,
                   height: 32,
                   borderRadius: '6px'
@@ -744,14 +731,12 @@ const ChatInput: React.FC = () => {
                 onClick={handleEmojiClick}
                 disabled={isSending}
                 sx={{
-                  color: '#666',
-                  bgcolor: 'rgba(0, 0, 0, 0.04)',
+                  color: '#888',
+                  bgcolor: 'rgba(255, 255, 255, 0.1)',
                   '&:hover': { 
                     color: '#4c064c',
-                    bgcolor: 'rgba(76, 6, 76, 0.1)',
-                    transform: 'scale(1.05)'
+                    bgcolor: 'rgba(76, 6, 76, 0.2)'
                   },
-                  transition: 'all 0.2s ease',
                   width: 32,
                   height: 32,
                   borderRadius: '6px'
@@ -765,7 +750,7 @@ const ChatInput: React.FC = () => {
             <Box sx={{
               width: '1px',
               height: 24,
-              bgcolor: '#e0e0e0',
+              bgcolor: '#333',
               mx: 0.5
             }} />
             
@@ -776,21 +761,18 @@ const ChatInput: React.FC = () => {
                 onClick={handleSendClick}
                 disabled={!canSend}
                 sx={{
-                  color: canSend ? '#fff' : '#ccc',
-                  bgcolor: canSend ? '#4c064c' : 'rgba(0, 0, 0, 0.04)',
+                  color: canSend ? '#fff' : '#666',
+                  bgcolor: canSend ? '#4c064c' : 'rgba(255, 255, 255, 0.1)',
                   width: 32,
                   height: 32,
                   borderRadius: '6px',
                   '&:hover': { 
-                    bgcolor: canSend ? '#3a054a' : 'rgba(0, 0, 0, 0.04)',
-                    transform: canSend ? 'scale(1.05)' : 'scale(1)',
+                    bgcolor: canSend ? '#3a054a' : 'rgba(255, 255, 255, 0.1)',
                     boxShadow: canSend ? '0 4px 16px rgba(76, 6, 76, 0.3)' : 'none'
                   },
                   '&:disabled': {
-                    cursor: 'not-allowed',
-                    transform: 'scale(1)'
+                    cursor: 'not-allowed'
                   },
-                  transition: 'all 0.2s ease',
                   boxShadow: canSend ? '0 2px 8px rgba(76, 6, 76, 0.2)' : 'none'
                 }}
               >
@@ -798,6 +780,26 @@ const ChatInput: React.FC = () => {
               </IconButton>
             </Tooltip>
           </Box>
+        </Box>
+        
+        {/* Shift + Return hint */}
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'flex-end', 
+          alignItems: 'center',
+          mt: 0.5,
+          px: 1.5
+        }}>
+          <Typography 
+            variant="caption" 
+            sx={{ 
+              color: '#888',
+              fontSize: '0.75rem',
+              fontWeight: 400
+            }}
+          >
+            Shift + Return to add a new line
+          </Typography>
         </Box>
         
         {/* Character Counter - Simplified */}
@@ -852,41 +854,33 @@ const ChatInput: React.FC = () => {
           vertical: 'bottom',
           horizontal: 'right',
         }}
-        PaperProps={{
-          sx: {
-            borderRadius: 2,
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+        disableRestoreFocus
+        sx={{
+          '& .MuiPaper-root': {
+            marginLeft: {
+              xs: '-40vw',
+              sm: '-180px',
+              md: '-220px',
+            },
+            maxWidth: {
+              xs: '90vw',
+              sm: '350px',
+              md: '400px',
+            },
+            minWidth: '220px',
           }
         }}
       >
         <Box sx={{ p: 1 }}>
-          {/* Simple Emoji Grid - Replace with emoji-mart in production */}
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(8, 1fr)', 
-            gap: 1,
-            maxWidth: 320,
-            maxHeight: 200,
-            overflow: 'auto'
-          }}>
-            {['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕'].map((emoji, index) => (
-              <IconButton
-                key={index}
-                onClick={() => handleEmojiSelect({ native: emoji })}
-                sx={{
-                  fontSize: '1.5rem',
-                  p: 0.5,
-                  '&:hover': {
-                    bgcolor: 'rgba(76, 6, 76, 0.1)',
-                    transform: 'scale(1.1)'
-                  },
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                {emoji}
-              </IconButton>
-            ))}
-          </Box>
+          <Picker
+            data={data}
+            onEmojiSelect={(emoji: any) => {
+              setMessageText(prev => prev + emoji.native);
+              handleEmojiClose();
+            }}
+            theme="light"
+            previewPosition="none"
+          />
         </Box>
       </Popover>
     </Box>

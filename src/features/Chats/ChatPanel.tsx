@@ -34,46 +34,49 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ name, avatarUrl, isGroup, memberC
         display: 'flex', 
         flexDirection: 'column', 
         height: '100%',
-        bgcolor: '#fff'
+        bgcolor: '#1a1a1a'
       }}>
         {/* Header */}
         <Box sx={{
           display: 'flex',
-          alignItems: 'center',
           justifyContent: 'space-between',
-          p: 2,
-          borderBottom: '1px solid #e0e0e0',
-          bgcolor: '#faf6fa'
+          px: 3,
+          py: 1.5,
+          minHeight: 54,
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          bgcolor: '#1a1a1a'
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Avatar 
-              src={avatarUrl}
-              sx={{ 
-                width: 40, 
-                height: 40, 
-                bgcolor: '#4c064c',
-                color: '#fff'
-              }}
-            >
-              {name[0]}
+        {!isGroup && (
+          <Box sx={{ position: 'relative' }}>
+            <Avatar src={avatarUrl} sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: '#e6c6f7', color: '#4c064c', fontWeight: 600, fontSize: '1.1rem' }}>
+              {name?.split(' ').map(n => n[0]).join('').toUpperCase()}
             </Avatar>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: '#333' }}>
-                {name}
-              </Typography>
-              {isGroup && memberCount && (
-                <Typography variant="body2" color="text.secondary">
-                  {memberCount} members
-                </Typography>
-              )}
-            </Box>
+            <Box
+              sx={{
+                position: 'absolute',
+                bottom: -2,
+                right: -2,
+                width: 12,
+                height: 12,
+                borderRadius: '50%',
+                bgcolor: '#00d924',
+                border: '2px solid var(--background)',
+              }}
+            />
           </Box>
-          
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton size="small">
-              <MoreVertIcon />
-            </IconButton>
-          </Box>
+        )}
+        <Typography variant="h6" sx={{ 
+          fontWeight: 700, 
+          color: '#fff', 
+          fontSize: '18px',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+          lineHeight: '1.33334',
+          letterSpacing: '-0.025em'
+        }}>
+          {isGroup ? `#${name}` : name}
+        </Typography>
+      </Box>
         </Box>
 
         {/* Messages */}
@@ -86,8 +89,15 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ name, avatarUrl, isGroup, memberC
           <ChatMessages onUserClick={handleUserClick} />
         </Box>
 
-        {/* Input */}
-        <ChatInput />
+        {/* Chat Input */}
+        <Box sx={{ 
+          p: 2,
+          borderTop: '1px solid rgba(255,255,255,0.1)',
+          bgcolor: '#1a1a1a'
+        }}>
+          <ChatInput />
+        </Box>
+
       </Box>
 
       {/* Profile Modal */}

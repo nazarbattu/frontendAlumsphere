@@ -28,7 +28,7 @@ export default function ChatsPage() {
   const [channels, setChannels] = React.useState<Chat[]>([
     {
       id: '1',
-      name: 'General Discussion',
+      name: 'general',
       isGroup: true,
       memberCount: 15,
       lastMessage: 'Great to see everyone! T...',
@@ -37,7 +37,7 @@ export default function ChatsPage() {
     },
     {
       id: '2',
-      name: 'Alumni Updates',
+      name: 'random',
       isGroup: true,
       memberCount: 8,
       lastMessage: 'New job opportunities po...',
@@ -46,7 +46,7 @@ export default function ChatsPage() {
     },
     {
       id: '3',
-      name: 'Tech Talk',
+      name: 'alumni-announcements',
       isGroup: true,
       memberCount: 23,
       lastMessage: 'Anyone familiar with Rea...',
@@ -115,7 +115,7 @@ export default function ChatsPage() {
         height: '100%', 
         width: '100%',
         display: 'flex', 
-        bgcolor: '#faf6fa',
+        bgcolor: '#1a1a1a',
         overflow: 'hidden',
         position: 'relative'
       }}>
@@ -165,8 +165,8 @@ export default function ChatsPage() {
                 display: { xs: 'flex', sm: 'flex', md: 'none' },
                 alignItems: 'center',
                 p: 1,
-                borderBottom: '1px solid #eee',
-                bgcolor: '#faf6fa',
+                borderBottom: '1px solid #333',
+                bgcolor: '#2a2a2a',
                 gap: 1
               }}>
                 <Box
@@ -176,9 +176,9 @@ export default function ChatsPage() {
                     alignItems: 'center',
                     gap: 1,
                     cursor: 'pointer',
-                    color: '#4c064c',
+                    color: '#e0e0e0',
                     '&:hover': {
-                      color: '#3a054a'
+                      color: '#ffffff'
                     }
                   }}
                 >
@@ -209,7 +209,7 @@ export default function ChatsPage() {
               <Typography 
                 variant="h6" 
                 sx={{ 
-                  color: '#666',
+                  color: '#e0e0e0',
                   fontSize: { xs: '1.1rem', sm: '1.25rem' }
                 }}
               >
@@ -218,7 +218,7 @@ export default function ChatsPage() {
               <Typography 
                 variant="body2" 
                 sx={{ 
-                  color: '#999',
+                  color: '#b0b0b0',
                   fontSize: { xs: '0.8rem', sm: '0.875rem' }
                 }}
               >
@@ -237,13 +237,14 @@ export default function ChatsPage() {
         fullWidth
       >
         <DialogTitle sx={{ 
-          bgcolor: '#faf6fa', 
-          borderBottom: '1px solid #e0e0e0',
-          fontWeight: 600
+          bgcolor: '#2a2a2a', 
+          borderBottom: '1px solid #333',
+          fontWeight: 600,
+          color: '#e0e0e0'
         }}>
           Create New Channel
         </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: 3, bgcolor: '#2a2a2a' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <TextField
               label="Channel Name"
@@ -254,8 +255,9 @@ export default function ChatsPage() {
               required
               sx={{
                 '& .MuiOutlinedInput-root': {
+                  bgcolor: '#1a1a1a',
                   '& fieldset': {
-                    borderColor: '#ddd',
+                    borderColor: '#444',
                   },
                   '&:hover fieldset': {
                     borderColor: '#4c064c',
@@ -263,6 +265,12 @@ export default function ChatsPage() {
                   '&.Mui-focused fieldset': {
                     borderColor: '#4c064c',
                   },
+                },
+                '& .MuiInputLabel-root': {
+                  color: '#b0b0b0',
+                },
+                '& .MuiInputBase-input': {
+                  color: '#e0e0e0',
                 },
               }}
             />
@@ -276,8 +284,9 @@ export default function ChatsPage() {
               rows={3}
               sx={{
                 '& .MuiOutlinedInput-root': {
+                  bgcolor: '#1a1a1a',
                   '& fieldset': {
-                    borderColor: '#ddd',
+                    borderColor: '#444',
                   },
                   '&:hover fieldset': {
                     borderColor: '#4c064c',
@@ -286,16 +295,22 @@ export default function ChatsPage() {
                     borderColor: '#4c064c',
                   },
                 },
+                '& .MuiInputLabel-root': {
+                  color: '#b0b0b0',
+                },
+                '& .MuiInputBase-input': {
+                  color: '#e0e0e0',
+                },
               }}
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, bgcolor: '#faf6fa' }}>
+        <DialogActions sx={{ p: 3, bgcolor: '#2a2a2a' }}>
           <Button 
             onClick={handleCloseCreateModal}
             sx={{ 
-              color: '#666',
-              '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.04)' }
+              color: '#b0b0b0',
+              '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)' }
             }}
           >
             Cancel
@@ -307,7 +322,7 @@ export default function ChatsPage() {
             sx={{ 
               bgcolor: '#4c064c',
               '&:hover': { bgcolor: '#3a054a' },
-              '&:disabled': { bgcolor: '#ccc' }
+              '&:disabled': { bgcolor: '#444' }
             }}
           >
             Create Channel

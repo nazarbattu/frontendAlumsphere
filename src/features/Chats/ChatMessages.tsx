@@ -22,6 +22,10 @@ import {
   Download,
   OpenInNew,
   Report,
+  CheckCircle,
+  Visibility,
+  BookmarkBorder,
+  MoreVert,
 } from '@mui/icons-material';
 
 const formatDate = (date: string) => {
@@ -210,7 +214,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
         overflowY: 'auto', 
         overflowX: 'hidden',
         pb: 2, 
-        bgcolor: '#fff', 
+        bgcolor: '#1a1a1a', 
         position: 'relative',
         minHeight: 0,
         '&::-webkit-scrollbar': {
@@ -235,30 +239,34 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
           <Box sx={{
             display: 'flex',
             alignItems: 'center',
-            mb: 3,
+            mb: 2,
             gap: 2,
             py: 1,
-            bgcolor: '#fff',
+            bgcolor: '#1a1a1a',
             position: 'sticky',
             top: 0,
             zIndex: 2,
           }}>
-            <Divider sx={{ flex: 1, borderColor: '#e0e0e0' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.1)' }} />
             <Paper sx={{ 
-              px: 2, 
-              py: 0.5, 
-              bgcolor: '#f3e6f7', 
-              color: '#4c064c', 
-              fontWeight: 600, 
-              borderRadius: 2, 
-              boxShadow: 0, 
+              px: 2,
+              py: 0.5,
+              bgcolor: 'rgba(255,255,255,0.1)',
+              color: '#fff',
+              fontWeight: 700,
+              fontSize: '13px',
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+              lineHeight: '1.38462',
+              letterSpacing: '-0.025em',
+              borderRadius: 2,
+              boxShadow: 0,
               flexShrink: 0,
               zIndex: 1,
               position: 'relative',
             }}>
               {formatDate(section.date)}
             </Paper>
-            <Divider sx={{ flex: 1, borderColor: '#e0e0e0' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.1)' }} />
           </Box>
           
           {/* Messages for this date */}
@@ -270,14 +278,14 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                 sx={{ 
                   display: 'flex', 
                   alignItems: 'flex-start', 
-                  mb: 2, 
+                  mb: 1, 
                   px: 3, 
-                  py: 1,
+                  py: 0.5,
                   position: 'relative',
                   borderRadius: 2,
                   transition: 'background-color 0.2s ease',
                   '&:hover': {
-                    bgcolor: 'rgba(0, 0, 0, 0.02)',
+                    bgcolor: 'rgba(255, 255, 255, 0.05)',
                   }
                 }}
                 onMouseEnter={() => setHoveredMsgId(msg.id)}
@@ -296,8 +304,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                   <Avatar sx={{ 
                     width: 36, 
                     height: 36, 
-                    bgcolor: msg.isCurrentUser ? '#4c064c' : '#e6c6f7', 
-                    color: msg.isCurrentUser ? '#fff' : '#4c064c', 
+                    bgcolor: '#e6c6f7', 
+                    color: '#4c064c', 
                     fontWeight: 600,
                     fontSize: '0.875rem',
                     borderRadius: '6px'
@@ -313,22 +321,29 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                     {/* User name and timestamp */}
                     <Box sx={{ display: 'flex', alignItems: 'baseline' }}>
                       <Typography sx={{ 
-                        fontSize: '0.9rem', 
-                        color: msg.isCurrentUser ? '#4c064c' : '#000000', 
-                        fontWeight: 600,
-                        lineHeight: 1.2,
+                        fontSize: '15px',
+                        color: '#fff',
+                        fontWeight: 700,
+                        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+                        lineHeight: '1.46668',
+                        letterSpacing: '-0.025em',
                         cursor: 'pointer',
-                        textDecoration: 'underline',
+                        textDecoration: 'none',
+                        '&:hover': {
+                          textDecoration: 'underline',
+                        }
                       }}
                       onClick={() => onUserClick && onUserClick({ name: msg.user })}
                       >
                         {msg.user}
                       </Typography>
                       <Typography sx={{ 
-                        fontSize: '0.65rem', 
-                        color: '#666', 
-                        fontWeight: 500,
-                        lineHeight: 1.2,
+                        fontSize: '12px',
+                        color: '#bbb',
+                        fontWeight: 400,
+                        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+                        lineHeight: '1.33334',
+                        letterSpacing: '-0.025em',
                         ml: 1
                       }}>
                         {msg.timestamp}
@@ -340,12 +355,12 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                       <Box sx={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 1,
+                        gap: 0.5,
                         px: 1,
                         py: 0.5,
-                        bgcolor: '#f7f2fa',
+                        bgcolor: '#2c2c2c',
                         borderRadius: 2,
-                        boxShadow: 1,
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
                         zIndex: 2,
                         position: 'absolute',
                         right: 0,
@@ -357,19 +372,19 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                       >
                         {/* React section */}
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <IconButton size="small" sx={{ p: 0.5 }} onClick={() => addReaction(msg.id, '👍', currentUser)}>
+                          <IconButton size="small" sx={{ p: 0.5, color: '#00d924', '&:hover': { bgcolor: 'rgba(0, 217, 36, 0.1)' } }} onClick={() => addReaction(msg.id, '👍', currentUser)}>
                             <span role="img" aria-label="thumbs up">👍</span>
                           </IconButton>
-                          <IconButton size="small" sx={{ p: 0.5 }} onClick={() => addReaction(msg.id, '😂', currentUser)}>
+                          <IconButton size="small" sx={{ p: 0.5, color: '#00d924', '&:hover': { bgcolor: 'rgba(0, 217, 36, 0.1)' }}} onClick={() => addReaction(msg.id, '😂', currentUser)}>
                             <span role="img" aria-label="laugh">😂</span>
                           </IconButton>
-                          <IconButton size="small" sx={{ p: 0.5 }} onClick={() => addReaction(msg.id, '😮', currentUser)}>
+                          <IconButton size="small" sx={{ p: 0.5, color: '#00d924', '&:hover': { bgcolor: 'rgba(0, 217, 36, 0.1)' }}} onClick={() => addReaction(msg.id, '😮', currentUser)}>
                             <span role="img" aria-label="wow">😮</span>
                           </IconButton>
-                          <IconButton size="small" sx={{ p: 0.5 }} onClick={() => addReaction(msg.id, '😢', currentUser)}>
+                          <IconButton size="small" sx={{ p: 0.5, color: '#00d924', '&:hover': { bgcolor: 'rgba(0, 217, 36, 0.1)' }}} onClick={() => addReaction(msg.id, '😢', currentUser)}>
                             <span role="img" aria-label="cry">😢</span>
                           </IconButton>
-                          <IconButton size="small" sx={{ p: 0.5 }} onClick={e => handlePlusClick(e, msg.id)}>
+                          <IconButton size="small" sx={{ p: 0.5, color: '#bbb',  '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)' }}} onClick={e => handlePlusClick(e, msg.id)}>
                             <AddIcon fontSize="small" />
                           </IconButton>
                           
@@ -398,38 +413,32 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                             }}
                           >
                             <Box sx={{ p: 1 }}>
-                              <Picker 
-                                data={data} 
-                                onEmojiSelect={(emoji: any) => { 
-                                  addReaction(msg.id, emoji.native, currentUser); 
-                                  handlePopoverClose(); 
-                                }} 
-                                theme="light" 
-                                previewPosition="none" 
+                              <Picker
+                                data={data}
+                                onEmojiSelect={(emoji: any) => {
+                                  addReaction(msg.id, emoji.native, currentUser);
+                                  handlePopoverClose();
+                                }}
+                                theme="light"
+                                previewPosition="none"
                               />
                             </Box>
                           </Popover>
                         </Box>
-
-                        {/* Divider */}
-                        <Divider orientation="vertical" flexItem sx={{ mx: 1, borderColor: '#e0e0e0' }} />
 
                         {/* Reply section */}
                         <Box 
                           sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', px: 1 }}
                           onClick={() => handleReplyClick(msg)}
                         >
-                          <ReplyOutlinedIcon fontSize="small" sx={{ color: '#4c064c' }} />
-                          <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: '#4c064c' }}>Reply</Typography>
+                          <ReplyOutlinedIcon fontSize="small" sx={{ color: '#e0e0e0' }} />
+                          <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: '#e0e0e0' }}></Typography>
                         </Box>
-
-                        {/* Spacer */}
-                        <Box sx={{ flex: 1 }} />
 
                         {/* More menu - for all messages */}
                         <IconButton 
                           size="small" 
-                          sx={{ color: '#4c064c' }}
+                          sx={{ color: '#e0e0e0' }}
                           onClick={(e) => handleMenuClick(e, msg.id)}
                         >
                           <MoreVertIcon fontSize="small" />
@@ -555,12 +564,15 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
 
                     {/* Main Message Content */}
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                      <SafeHtmlContent 
+                        <SafeHtmlContent 
                         html={msg.html}
-                        sx={{ 
-                          color: msg.isCurrentUser ? '#4c064c' : '#333', 
-                          lineHeight: 1.4,
-                          fontWeight: msg.isCurrentUser ? 500 : 400,
+                        sx={{
+                          color: '#fff',
+                          fontSize: '15px',
+                          lineHeight: '1.46668',
+                          fontWeight: 400,
+                          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+                          letterSpacing: '-0.025em',
                         }}
                       />
                       
@@ -573,7 +585,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                           <Typography 
                             sx={{ 
                               fontSize: '0.65rem', 
-                              color: '#666', 
+                              color: '#888', 
                               fontStyle: 'italic',
                             }}
                           >
@@ -629,14 +641,14 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 0.5,
-                                    bgcolor: '#f8f9fa',
+                                    bgcolor: '#2a2a2a',
                                     borderRadius: 1,
                                     px: 1,
                                     py: 0.5,
-                                    border: '1px solid #e9ecef',
+                                    border: '1px solid #444',
                                     cursor: 'pointer',
                                     '&:hover': {
-                                      bgcolor: '#e9ecef',
+                                      bgcolor: '#333',
                                     },
                                     minWidth: 120,
                                     maxWidth: 200,
@@ -650,13 +662,14 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
                                     flex: 1,
+                                    color: '#e0e0e0'
                                   }}>
                                     {file.name.length > 20 
                                       ? file.name.substring(0, 17) + '...' 
                                       : file.name
                                     }
                                   </Typography>
-                                  <Download fontSize="small" sx={{ color: '#6c757d' }} />
+                                  <Download fontSize="small" sx={{ color: '#888' }} />
                                 </Box>
                               </Tooltip>
                             );
@@ -748,18 +761,18 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                                   alignItems: 'center',
                                   px: 0.8,
                                   py: 0.3,
-                                  bgcolor: hasUserReacted ? 'rgba(243, 230, 247, 0.9)' : 'rgba(243, 230, 247, 0.7)',
+                                  bgcolor: '#2c2c2c',
                                   borderRadius: 3,
                                   fontWeight: 600,
                                   fontSize: '0.9rem',
-                                  color: '#4c064c',
+                                  color: '#fff',
                                   boxShadow: 0,
                                   mb: 0.5,
                                   cursor: 'pointer',
                                   userSelect: 'none',
                                   transition: 'background-color 0.2s ease',
                                   '&:hover': {
-                                    bgcolor: 'rgba(243, 230, 247, 0.9)',
+                                    bgcolor: '#3c3c3c',
                                   }
                                 }}
                                 onClick={() => {
@@ -831,7 +844,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({ onUserClick }) => {
                 '&:nth-of-type(3)': { animationDelay: '0.4s' },
               }} />
             </Box>
-            <Typography sx={{ fontSize: '0.75rem', color: '#666' }}>
+            <Typography sx={{ fontSize: '0.75rem', color: '#888' }}>
               Bot is typing...
             </Typography>
           </Paper>
